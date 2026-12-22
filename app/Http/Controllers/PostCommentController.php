@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AnswerService;
+
 use App\Models\Post;
 use App\Models\PostComment;
 use App\Models\Topic;
@@ -109,22 +111,12 @@ class PostCommentController extends Controller
         return redirect()->route('topics.posts.show', [$topic, $post]);
     }
 
-    public function markAsAnswer(Topic $topic, Post $post, PostComment $comment) {
-        if (auth()->id() !== $post->author->id) {
+    public function markAsAnswer(Topic $topic, Post $post, PostComment $comment, AnswerService $answers)
+    {
+        if (!$answers->markAsAnswer(auth()->id(), $post, $comment)) {
             abort(403);
         }
 
-        PostComment::where('post_id', $post->id)->update(['is_marked_answer' => false]);
-
-        $comment->is_marked_answer = true;
-        // $comment->is_post_comment_owner_read = true; my fault gang - ryan
-        $comment->save();
-
-        // dd($comment);
-
-       return back()->with('success', 'Marked as answer.');
+        return back()->with('success', 'Marked as answer.');
     }
-
-
-
 }

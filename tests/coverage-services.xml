@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="../vendor/autoload.php">
+    <testsuites>
+        <testsuite name="STQA services">
+            <directory>Unit/Services</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>../app/Services</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing" force="true"/>
+    </php>
+</phpunit>

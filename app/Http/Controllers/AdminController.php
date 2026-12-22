@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AdminService;
 use Illuminate\Http\Request;
 
 class AdminController extends Controller
 {
+    public function __construct(private AdminService $admins) {}
+
     public function index()
     {
         $admins = User::query()->where('role_id', '=', '2')->get();
@@ -20,12 +23,7 @@ class AdminController extends Controller
             'username' => 'required|string'
         ]);
 
-        if (User::where('username', '=', $request->username)->exists()) {
-            $user = User::where('username', '=', $request->username)->first();
-
-            $user->role_id = 2;
-            $user->save();
-
+        if ($this->admins->promote($request->username)) {
             return back()->with('success', 'User has been set to admin.');
         } else {
             return back()->with('warning', 'User is not found.');
@@ -34,7 +32,7 @@ class AdminController extends Controller
 
     public function destroy(User $user)
     {
-        $user->update(['role_id' => '1']);
+        $this->admins->remove($user);
 
         return back()->with('success', 'User has been removed of admin.');
     }

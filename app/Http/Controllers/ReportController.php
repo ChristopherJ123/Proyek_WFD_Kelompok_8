@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\UserPostReport;
+use App\Services\ReportService;
 use Illuminate\Support\Facades\Auth;
 
 class ReportController extends Controller
 {
+    public function __construct(private ReportService $reports) {}
+
     public function reportPost(Request $request, $postId)
     {
         $validated = $request->validate([
@@ -15,21 +17,9 @@ class ReportController extends Controller
             'reason' => 'required|string|max:255',
         ]);
 
-        $existing = UserPostReport::where('user_id', Auth::id())
-            ->where('post_id', $postId)
-            ->whereNull('post_comment_id')
-            ->first();
-
-        if ($existing) {
+        if (!$this->reports->reportPost(Auth::id(), $postId, $validated['reason'])) {
             return response()->json(['message' => 'You have already reported this post.'], 400);
         }
-
-        UserPostReport::create([
-            'user_id' => Auth::id(),
-            'post_id' => $postId,
-            'post_comment_id' => null,
-            'report_reason' => $validated['reason'],
-        ]);
 
         return response()->json(['message' => 'Post reported successfully.']);
     }
@@ -42,21 +32,11 @@ class ReportController extends Controller
             'reason' => 'required|string|max:255',
         ]);
 
-        $existing = UserPostReport::where('user_id', Auth::id())
-            ->where('post_comment_id', $commentId)
-            ->first();
-
-        if ($existing) {
+        if (!$this->reports->reportComment(
+            Auth::id(), $commentId, $validated['post_id'], $validated['post_comment_id'], $validated['reason']
+        )) {
             return response()->json(['message' => 'You have already reported this comment.'], 400);
         }
-
-
-        UserPostReport::create([
-            'user_id' => Auth::id(),
-            'post_id' => $validated['post_id'],
-            'post_comment_id' => $validated['post_comment_id'],
-            'report_reason' => $validated['reason'],
-        ]);
 
         return response()->json(['message' => 'Comment has been reported.']);
     }
