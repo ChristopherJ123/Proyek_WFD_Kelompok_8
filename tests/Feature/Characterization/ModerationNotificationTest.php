@@ -32,14 +32,13 @@ it('records a moderator ban, rejects duplicates and removes it once', function (
     $this->assertDatabaseCount('topic_blocked_users', 0);
 });
 
-it('preserves the existing admin ban attribution when also a moderator', function () {
+it('DEF-001 records the administrator as issuer even when also a moderator', function () {
     DB::table('roles')->insert(['id' => 2, 'name' => 'admin']);
     DB::table('users')->where('id', 1)->update(['role_id' => 2]);
     DB::table('topic_moderators')->insert(['id' => 11, 'topic_id' => 5, 'user_id' => 1]);
     $this->actingAs(User::findOrFail(1))->postJson('/topics/5/ban/3')->assertOk();
-    // The current model excludes admin_id from mass assignment.
     $this->assertDatabaseHas('topic_blocked_users', [
-        'user_id' => 3, 'topic_id' => 5, 'admin_id' => null, 'moderator_id' => null,
+        'user_id' => 3, 'topic_id' => 5, 'admin_id' => 1, 'moderator_id' => null,
     ]);
 });
 

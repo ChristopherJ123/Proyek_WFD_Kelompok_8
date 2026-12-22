@@ -33,7 +33,7 @@ it('checks only whole-post reports for this user', function ($user, $post, $dupl
     'another route post' => [1, '8', false],
 ]);
 
-it('checks the route comment and records the submitted target', function ($route, $submitted, $duplicate) {
+it('accepts a matching comment target only once per reporter', function ($route, $submitted, $duplicate) {
     $this->query->expects()->where('user_id', 1)->andReturnSelf();
     $this->query->expects()->where('post_comment_id', $route)->andReturnSelf();
     $this->query->expects()->first()->andReturn($duplicate ? new UserPostReport() : null);
@@ -49,6 +49,20 @@ it('checks the route comment and records the submitted target', function ($route
 })->with([
     'first submission' => ['9', 9, false],
     'duplicate' => ['9', 9, true],
-    'different submitted ID' => ['9', 10, false],
-    'duplicate route overrides submitted ID' => ['9', 10, true],
+]);
+
+it('DEF-002 rejects conflicting comment IDs without writing', function ($routeAlreadyReported) {
+    // A valid implementation may reject the mismatch before querying anything.
+    $this->query->allows()->where('user_id', 1)->andReturnSelf();
+    $this->query->allows()->where('post_comment_id', '9')->andReturnSelf();
+    $this->query->allows()->first()->andReturn($routeAlreadyReported ? new UserPostReport() : null);
+    $this->query->allows()->create(Mockery::any());
+
+    $accepted = $this->service->reportComment(1, '9', 7, 10, 'Off topic');
+
+    expect($accepted)->toBeFalse();
+    $this->query->shouldNotHaveReceived('create');
+})->with([
+    'route comment not yet reported' => [false],
+    'route comment already reported' => [true],
 ]);

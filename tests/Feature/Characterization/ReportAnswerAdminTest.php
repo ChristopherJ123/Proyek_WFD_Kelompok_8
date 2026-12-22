@@ -30,13 +30,15 @@ it('separates comment and post duplicates', function () {
     $this->assertDatabaseCount('user_post_reports', 2);
 });
 
-it('checks the route comment but saves the submitted comment', function () {
+it('DEF-002 rejects a conflicting comment ID without duplicating an existing report', function () {
     DB::table('post_comments')->insert(['id' => 10, 'post_id' => 7, 'author_id' => 2, 'message' => 'Other']);
     $payload = ['post_id' => 7, 'post_comment_id' => 10, 'reason' => 'Spam'];
-    $this->postJson('/report/comment/9', $payload)->assertOk();
-    $this->assertDatabaseHas('user_post_reports', ['post_comment_id' => 10, 'report_reason' => 'Spam']);
-    $this->postJson('/report/comment/9', $payload)->assertOk();
-    $this->assertDatabaseCount('user_post_reports', 2);
+    $this->postJson('/report/comment/10', $payload)->assertOk();
+    $this->assertDatabaseHas('user_post_reports', ['user_id' => 1, 'post_comment_id' => 10]);
+
+    $response = $this->postJson('/report/comment/9', $payload);
+    $this->assertDatabaseCount('user_post_reports', 1);
+    expect($response->status())->toBeIn([400, 422]);
 });
 
 it('forbids non-owners without clearing the current answer', function () {
@@ -45,7 +47,7 @@ it('forbids non-owners without clearing the current answer', function () {
     $this->assertDatabaseHas('post_comments', ['id' => 9, 'is_marked_answer' => true]);
 });
 
-it('replaces an answer and preserves the original behavior on reselection', function () {
+it('replaces an answer and keeps it selected on reselection', function () {
     DB::table('post_comments')->insert([
         'id' => 10, 'post_id' => 7, 'author_id' => 1, 'message' => 'Old', 'is_marked_answer' => true,
     ]);

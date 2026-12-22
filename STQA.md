@@ -2,17 +2,21 @@
 
 WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5.
 
-**Start here.** Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
+**Start here.** The coverage script currently returns a failure for DEF-002 after writing the reports. Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
 ## 1. What the results mean
 
-| Suite | Cases | Assertions | Question answered |
-|---|---:|---:|---|
-| Service unit tests | 63 | 268 | Given controlled inputs and dependencies, what decisions and calls does each service make? |
-| HTTP characterization tests | 24 | 145 | Do the routes still produce the previously observed responses and database changes? |
-| Milestone 4 factories and fakes | 22 | 91 | Do generated fixtures, isolated uploads and stateful ban operations behave as expected? |
-| Milestone 5 patching | 8 | 41 | Do the middleware and HTTP endpoints respond correctly when Laravel supplies controlled dependencies? |
-| Combined regression run | 117 | 545 | Do all five milestones pass together? |
+**114 passed, 3 failed, 0 errors, 0 skipped.** All 117 cases were retained. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
+
+| Suite | Cases | Passed | Failed | Assertions |
+|---|---:|---:|---:|---:|
+| Service unit tests | 63 | 62 | 1 | 261 |
+| HTTP tests in Characterization | 24 | 22 | 2 | 144 |
+| Milestone 4 factories and fakes | 22 | 22 | 0 | 91 |
+| Milestone 5 patching | 8 | 8 | 0 | 41 |
+| **Combined regression run** | **117** | **114** | **3** | **537** |
+
+The pass rate is 97.44%. The pre-audit run passed 117 cases with 545 assertions. Revised checks and cases stopping at their first failed assertion changed the assertion count.
 
 The [coverage configuration](tests/coverage-services.xml) measures only `app/Services` while Pest runs `tests/Unit/Services`. The eight services reached **97/97 executable lines, 19/19 methods and 8/8 classes** in one run. The report counts constructors among methods. These numbers describe the current revision. The directory-based configuration will include new services and service tests automatically.
 
@@ -94,10 +98,11 @@ $phpOptions = @()
 if (-not (php -m | Select-String '^pdo_sqlite$')) {
     $phpOptions = @('-d', 'extension=pdo_sqlite')
 }
-php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles tests/Feature/Characterization tests/Unit/Services tests/Feature/Patching --compact
+New-Item -ItemType Directory -Force reports/combined | Out-Null
+php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles tests/Feature/Characterization tests/Unit/Services tests/Feature/Patching --compact --order-by=random --random-order-seed=505 --log-junit reports/combined/regression.xml
 ~~~
 
-Use only `tests/Feature/Characterization` as the test path for the 24 characterization cases. Milestone 4 requires CLI PHP GD for generated images. Check it with `php --ri gd`. SQLite must be available in the CLI PHP installation. These tests use Laravel's in-process HTTP client, migrations and seeded test rows. SQLite behavior may differ from a deployed MySQL database.
+The command returns exit code 1 on failures. To run just the four checks linked to the findings, use `php @phpOptions vendor/bin/pest tests/Feature/Characterization tests/Unit/Services --filter DEF-`. Milestone 4 requires CLI PHP GD for generated images. Check it with `php --ri gd`. SQLite must be available in the CLI PHP installation. These tests use Laravel's in-process HTTP client, migrations and seeded test rows. SQLite behavior may differ from a deployed MySQL database.
 
 ## 3. How the application was made testable
 
@@ -177,7 +182,7 @@ Notification rules differ. An accepted-answer author, a parent-comment author an
 
 The original characterization fixture uses fixed IDs. Milestone 4 adds generated data and two types of fakes. Milestone 5 demonstrates facade and container patching. Gherkin BDD, browser automation and load tests remain outside these milestones.
 
-## 6. Characterization evidence and known defects
+## 6. Audit of the 117 cases and open defects
 
 | File | Cases | Observable behavior |
 |---|---:|---|
@@ -185,11 +190,31 @@ The original characterization fixture uses fixed IDs. Milestone 4 adds generated
 | [ModerationNotificationTest](tests/Feature/Characterization/ModerationNotificationTest.php) | 11 | Permission errors, duplicate bans, issuer fields, read flags, redirects and unknown notification types |
 | [ReportAnswerAdminTest](tests/Feature/Characterization/ReportAnswerAdminTest.php) | 7 | Report payloads, repeat submissions, answer ownership and selection, admin access and role updates |
 
-**DEF-001 — Administrator attribution is lost.** The service supplies `admin_id` for an admin who is also a moderator. [TopicBlockedUser](app/Models/TopicBlockedUser.php) omits that field from its mass-assignment list. The HTTP test verifies that the stored row has both issuer IDs null. The repository mock checks the incoming payload, which explains why the service test passes too.
+### Scope and decisions
 
-**DEF-002 — Duplicate comment reports can be stored.** The duplicate lookup uses the route comment ID. The insert uses the submitted comment ID. In the isolated fixture, two requests for route comment 9 with submitted comment 10 create two rows. The HTTP test records that result. The service tests separately check the lookup and write arguments.
+The directory name `Characterization` reflects the original refactoring baseline. Two HTTP cases now enforce intended outcomes. Both mismatched-ID rows in the ReportService dataset were also revised. All four cases use ordinary assertions.
 
-Both findings remain open under the course's behavior-preservation rule. Keep the observed result separate from the desired requirement when writing a defect report. Record the fixture, steps, expected behavior, actual behavior and evidence link. A green test documenting a defect does not mean it has been resolved.
+The review covered 16 test files, counting each dataset row separately. The eight service suites were checked against the rules in section 4. The three HTTP suites were checked against routes, responses and database state. The three factory and fake suites and two patching suites were reviewed for simulated outcomes that might hide unwanted writes. A simulated rejection checks the caller's response. The HTTP cases independently verify persistence.
+
+The strict identity checks, repeated answer selection, moderator priority rules and vote transitions were retained. No contrary requirement was found. The following requirements were inferred from application behavior and UI evidence because a separate acceptance specification was not supplied.
+
+### DEF-001 — Administrator attribution is lost
+
+**Requirement.** An administrator who also moderates a topic issues the ban as administrator, following the priority in [TopicBanService](app/Services/TopicBanService.php). The stored ban should retain that issuer.
+
+**Observed.** In [ModerationNotificationTest](tests/Feature/Characterization/ModerationNotificationTest.php), user 1 bans user 3 from topic 5. The request succeeds. The database row contains null for both issuer fields instead of `admin_id = 1` and `moderator_id = null`. [TopicBlockedUser](app/Models/TopicBlockedUser.php) omits `admin_id` from its mass-assignment list. The service payload test passes before persistence. The HTTP assertion fails.
+
+### DEF-002 — Conflicting IDs allow duplicate comment reports
+
+**Requirement.** The [report form](resources/views/post.blade.php) sends the same comment ID in the route and body. The audit treats conflicting targets as invalid. Matching numeric strings and integers such as `'9'` and `9` represent the same target. For a mismatch the service should return false without creating a record. The HTTP case accepts status 400 or 422.
+
+| Check | Expected | Observed |
+|---|---|---|
+| [HTTP](tests/Feature/Characterization/ReportAnswerAdminTest.php) | After reporting comment 10 normally, a second request with route 9 and body 10 must leave exactly one report. | **Fail.** Two rows exist. The count assertion fails before the status check. |
+| [Service](tests/Unit/Services/ReportServiceTest.php), route 9 has no report | Reject body 10 without creation. | **Fail.** The service returns true. |
+| Same service, route 9 already reported | Reject body 10 without creation. | **Pass.** The duplicate check rejects this request. This alone cannot establish ID validation. |
+
+[ReportService](app/Services/ReportService.php) checks duplicates using the route ID and writes the submitted ID. The failures describe the same inconsistency at different layers. Both defects remain open. No production code was changed.
 
 ## 7. Milestone 4 — factories and fakes
 
@@ -307,7 +332,7 @@ Use the isolated SQLite environment in section 2, including `$phpOptions`. All e
 php @phpOptions vendor/bin/pest tests/Feature/Patching --compact
 ~~~
 
-The isolated run passed 8 cases with 41 assertions. To repeat the shuffled regression check, append `--order-by=random --random-order-seed=505` to the full command in section 2. This run passed 117 cases with 545 assertions. Shuffling helps reveal tests that depend on state left behind by an earlier case.
+The isolated run passed 8 cases with 41 assertions. Section 2 includes the shuffled regression command using seed 505. Section 1 lists the post-audit results.
 
 ## 9. Extending and troubleshooting
 
