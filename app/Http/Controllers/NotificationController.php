@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Services\NotificationService;
 use App\Models\PostComment;
 use App\Models\UserVote;
 use App\Models\DirectMessage;
@@ -80,73 +80,36 @@ class NotificationController extends Controller {
     return view('notifications', compact('notifications'));
 }
 
-public function redirect($type, $id) {
-    $userId = auth()->id();
+    public function redirect($type, $id, NotificationService $notifications)
+    {
+        $userId = auth()->id();
 
-    switch ($type) {
-        case 'comment':
-            $comment = \App\Models\PostComment::with(['post.topic', 'parent'])->findOrFail($id);
+        switch ($type) {
+            case 'comment':
+                $comment = PostComment::with(['post.topic', 'parent'])->findOrFail($id);
+                $notifications->readComment($comment, $userId);
 
-            $isUpdated = false;
+                return redirect()->route('topics.posts.show', [$comment->post->topic, $comment->post]);
 
-            // CASE 1: Marked as answer
-            if ($comment->is_marked_answer && $comment->author_id === $userId) {
-                $comment->is_post_comment_owner_read = true;
-                $isUpdated = true;
-            }
+            case 'upvote':
+                $vote = UserVote::with(['post.topic', 'comment.post.topic'])->findOrFail($id);
+                $notifications->readVote($vote, $userId);
 
-            // CASE 2: Reply to your comment
-            if (
-                $comment->parent &&
-                $comment->parent->author_id === $userId
-            ) {
-                $comment->is_parent_message_owner_read = true;
-                $isUpdated = true;
-            }
+                if ($vote->post) {
+                    return redirect()->route('topics.posts.show', [$vote->post->topic, $vote->post]);
+                } elseif ($vote->comment) {
+                    return redirect()->route('topics.posts.show', [$vote->comment->post->topic, $vote->comment->post]);
+                }
+                break;
 
-            // CASE 3: Commented on your post
-            if (
-                $comment->post->author_id === $userId &&
-                !$comment->is_post_owner_read
-            ) {
-                $comment->is_post_owner_read = true;
-                $isUpdated = true;
-            }
+            case 'dm':
+                $dm = DirectMessage::findOrFail($id);
+                $notifications->readMessage($dm, $userId);
 
-            if ($isUpdated) {
-                $comment->save();
-            }
-            return redirect()->route('topics.posts.show', [$comment->post->topic, $comment->post]);
+                return redirect()->route('messages.index', $dm->sender->username);
 
-        case 'upvote':
-            $vote = \App\Models\UserVote::with(['post.topic', 'comment.post.topic'])->findOrFail($id);
-
-            if (
-                ($vote->post && $vote->post->author_id === $userId) ||
-                ($vote->comment && $vote->comment->author_id === $userId)
-            ) {
-                $vote->is_owner_read = true;
-                $vote->save();
-            }
-
-            if ($vote->post) {
-                return redirect()->route('topics.posts.show', [$vote->post->topic, $vote->post]);
-            } elseif ($vote->comment) {
-                return redirect()->route('topics.posts.show', [$vote->comment->post->topic, $vote->comment->post]);
-            }
-            break;
-
-        case 'dm':
-            $dm = \App\Models\DirectMessage::findOrFail($id);
-            if ($dm->target_user_id === $userId) {
-                $dm->is_read = true;
-                $dm->save();
-            }
-            return redirect()->route('messages.index', $dm->sender->username);
-
-        default:
-            abort(404);
+            default:
+                abort(404);
+        }
     }
-}
-
 }

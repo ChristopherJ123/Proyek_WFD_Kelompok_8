@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="../vendor/autoload.php">
+    <testsuites>
+        <testsuite name="Milestone 1">
+            <file>Unit/Services/VoteServiceTest.php</file>
+            <file>Unit/Services/TopicFollowServiceTest.php</file>
+            <file>Unit/Services/ConversationServiceTest.php</file>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <file>../app/Services/VoteService.php</file>
+            <file>../app/Services/TopicFollowService.php</file>
+            <file>../app/Services/ConversationService.php</file>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+    </php>
+</phpunit>
