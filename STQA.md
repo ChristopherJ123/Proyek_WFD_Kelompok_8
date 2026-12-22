@@ -1,6 +1,6 @@
 # Testing WHY? — a guide for new contributors
 
-WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–3.
+WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–4.
 
 **Start here.** Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
@@ -10,7 +10,8 @@ WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages,
 |---|---:|---:|---|
 | Service unit tests | 63 | 268 | Given controlled inputs and dependencies, what decisions and calls does each service make? |
 | HTTP characterization tests | 24 | 145 | Do the routes still produce the previously observed responses and database changes? |
-| Combined regression run | 87 | 413 | Do both sets of checks still pass together? |
+| Milestone 4 factories and fakes | 22 | 91 | Do generated fixtures, isolated uploads and stateful ban operations behave as expected? |
+| Combined regression run | 109 | 504 | Do all four milestones pass together? |
 
 The [coverage configuration](tests/coverage-services.xml) measures only `app/Services` while Pest runs `tests/Unit/Services`. The eight services reached **97/97 executable lines, 19/19 methods and 8/8 classes** in one run. The report counts constructors among methods. These numbers describe the current revision. The directory-based configuration will include new services and service tests automatically.
 
@@ -77,7 +78,7 @@ The runner sets `XDEBUG_MODE=coverage` for the run and restores the previous val
 
 Generated files are ignored by Git. Regenerate them after changes and check the exit status before using a report. Use `.\tests\coverage-milestone1.ps1`, `.\tests\coverage-milestone2.ps1` or `.\tests\coverage-milestone3.ps1` for the original milestone scopes.
 
-### Run characterization and unit tests together
+### Run the STQA regression suite
 
 **Database safety matters.** RefreshDatabase can rebuild tables on the configured connection. Use an isolated in-memory SQLite database. A cached development configuration can override environment settings, so the following commands point Laravel to an unused cache path. Run in a fresh PowerShell session and close it afterward to discard its environment overrides.
 
@@ -92,14 +93,14 @@ $phpOptions = @()
 if (-not (php -m | Select-String '^pdo_sqlite$')) {
     $phpOptions = @('-d', 'extension=pdo_sqlite')
 }
-php @phpOptions vendor/bin/pest tests/Feature/Characterization tests/Unit/Services --compact
+php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles tests/Feature/Characterization tests/Unit/Services --compact
 ~~~
 
-Remove `tests/Unit/Services` from the last command for the 24 HTTP cases alone. SQLite must be available in the CLI PHP installation. These tests use Laravel's in-process HTTP client, migrations and seeded test rows. SQLite behavior may differ from a deployed MySQL database.
+Use only `tests/Feature/Characterization` as the test path for the 24 characterization cases. Milestone 4 requires CLI PHP GD for generated images. Check it with `php --ri gd`. SQLite must be available in the CLI PHP installation. These tests use Laravel's in-process HTTP client, migrations and seeded test rows. SQLite behavior may differ from a deployed MySQL database.
 
 ## 3. How the application was made testable
 
-The original controllers combined request handling, business decisions and database work. Each milestone began with HTTP tests against the original implementation. Selected decisions then moved into services. The same HTTP tests ran again after extraction, followed by isolated service tests. A regression means an observed behavior changed. A defect means the behavior conflicts with an expected requirement. A characterization test can pass while documenting a defect.
+The original controllers combined request handling, business decisions and database work. Each of milestones 1–3 began with HTTP tests against the original implementation. Selected decisions then moved into services. The same HTTP tests ran again after extraction, followed by isolated service tests. A regression means an observed behavior changed. A defect means the behavior conflicts with an expected requirement. A characterization test can pass while documenting a defect.
 
 ~~~text
 HTTP request → middleware → controller → service → Eloquent / repository
@@ -173,7 +174,7 @@ Notification rules differ. An accepted-answer author, a parent-comment author an
 | Cleanup | `afterEach` closes Mockery so unsatisfied expectations fail and doubles do not carry into the next test. |
 | Boundary analysis | HTTP cases exercise 255-character and 256-character report and ban reasons. |
 
-The service suite uses in-memory objects and Mockery. The HTTP fixture inserts explicit rows for predictable IDs. Dedicated factory exercises, Laravel facade fakes, runtime patching, Gherkin BDD, browser automation and load tests are outside these milestones.
+The original characterization fixture uses fixed IDs. Milestone 4 adds generated data and two types of fakes. Dedicated patching exercises, Gherkin BDD, browser automation and load tests remain outside these milestones.
 
 ## 6. Characterization evidence and known defects
 
@@ -189,7 +190,73 @@ The service suite uses in-memory objects and Mockery. The HTTP fixture inserts e
 
 Both findings remain open under the course's behavior-preservation rule. Keep the observed result separate from the desired requirement when writing a defect report. Record the fixture, steps, expected behavior, actual behavior and evidence link. A green test documenting a defect does not mean it has been resolved.
 
-## 7. Extending and troubleshooting
+## 7. Milestone 4 — factories and fakes
+
+A **factory** constructs input data. A **fake** performs a simplified version of a real operation and remembers its effects. A **mock** checks an interaction or supplies a programmed response. In these tests a factory creates a member, the fake disk holds their uploaded files, and a separate ban test uses a mock to answer a relationship query.
+
+| Test file | Cases | Execution environment |
+|---|---:|---|
+| [FactoryTest](tests/Feature/TestDoubles/FactoryTest.php) | 10 | Laravel, generated models and SQLite |
+| [StorageFakeTest](tests/Feature/TestDoubles/StorageFakeTest.php) | 8 | HTTP requests, SQLite and an isolated public disk |
+| [InMemoryRepositoryTest](tests/Unit/TestDoubles/InMemoryRepositoryTest.php) | 4 | Real TopicBanService with an in-memory repository and a stubbed relationship |
+
+To reproduce the 22 cases and 91 assertions, use the isolated PowerShell environment from section 2 and replace its last command with this one.
+
+~~~powershell
+php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles --compact
+~~~
+
+The four repository cases can also run independently with `php vendor/bin/pest tests/Unit/TestDoubles`. The service coverage runner still measures only the original 63 service cases. The 109-case command above includes the 24 characterization cases, the 63 service cases and these 22 additional cases.
+
+### Building related records
+
+The [role fixture](tests/Factories/roles.php) inserts the two known roles into the empty test database before each factory and upload case. Import the classes from `Tests\Factories` and call `::new()` directly. The original application factories and model traits are unchanged.
+
+| Factory | Example uses |
+|---|---|
+| [UserFactory](tests/Factories/UserFactory.php) | Extends the existing user generator. `member()` selects role 1 and `admin()` selects role 2. |
+| [GenreFactory](tests/Factories/GenreFactory.php) | Generates a named genre. |
+| [TopicFactory](tests/Factories/TopicFactory.php) | Creates an owner and genre unless IDs are supplied. The topic name is its URL key. |
+| [PostFactory](tests/Factories/PostFactory.php) | Creates a post with an author and topic. Use `withDescription('Text')` or `withoutDescription()`. |
+| [PostCommentFactory](tests/Factories/PostCommentFactory.php) | `replyTo($parent)` keeps a reply on the same post. `markedAsAnswer()` sets the answer flag. |
+| [UserVoteFactory](tests/Factories/UserVoteFactory.php) | `upvote()` and `downvote()` set an explicit direction without selecting random database rows. |
+| [DirectMessageFactory](tests/Factories/DirectMessageFactory.php) | `read()` and `unread()` control the initial state. The tests exercise NotificationService with a sender and recipient. |
+| [TopicBlockedUserFactory](tests/Factories/TopicBlockedUserFactory.php) | `byAdmin($userId)` takes a user ID. `byModerator($moderatorId)` takes a moderator record ID. Use existing IDs for the selected topic. |
+
+~~~php
+use Tests\Factories\PostFactory;
+use Tests\Factories\TopicFactory;
+use Tests\Factories\UserFactory;
+
+$author = UserFactory::new()->member()->create();
+$topic = TopicFactory::new()->create();
+$post = PostFactory::new()->withoutDescription()->create([
+    'author_id' => $author->id,
+    'topic_id' => $topic->id,
+]);
+~~~
+
+`make()` leaves the main model unsaved. Nested factories may still create related rows, so supply foreign keys when that matters. `create()` persists the model. `count(3)` builds a batch. Factory creation bypasses mass-assignment restrictions, so seeding an admin ban does not demonstrate that production code stores its issuer. DEF-001 remains covered separately by the characterization test.
+
+### Testing uploads without touching user files
+
+Each case calls `Storage::fake('public')` before submitting a request to `topics.posts.store`. Laravel redirects public-disk operations to a testing directory. It still writes files there. `UploadedFile::fake()->image(...)` generates the image and `size(...)` supplies the reported size for validation.
+
+| Input | Verified result |
+|---|---|
+| No images, one PNG, four PNGs or one 4096 KB PNG | Successful redirect, correct post owner, exact file count and matching image paths in the database |
+| Five images, a 4097 KB PNG or a GIF | Validation error on the expected field, no new posts, image records or files |
+| Banned member submitting a JPG | Ban error with no posts, image records or files |
+
+These are validation and persistence checks. Simulating a reported size does not measure upload speed or server request limits.
+
+### Following a ban through multiple operations
+
+[InMemoryTopicBanRepository](tests/Doubles/Fakes/InMemoryTopicBanRepository.php) overrides all five database-facing methods. It stores moderator IDs and bans by topic and user. Each case gets a new instance. The test exercises the real service through creation, duplicate rejection, removal and re-banning. For example, after a second ban attempt the test deletes the matching rows and checks that exactly one existed. A stub returning a fixed `true` could not demonstrate that state transition.
+
+The service checks `moderatedTopics()` directly when unbanning. A Mockery relationship supplies that answer without querying SQLite. The fake models repository state only. The HTTP characterization tests remain responsible for verifying real SQL, Eloquent mass assignment and redirects.
+
+## 8. Extending and troubleshooting
 
 1. Select a behavior and identify the route in [routes/web.php](routes/web.php). Write a characterization case before changing the controller.
 2. Run it against the existing code. Check status, response, relevant database rows and any operation that must be skipped.
