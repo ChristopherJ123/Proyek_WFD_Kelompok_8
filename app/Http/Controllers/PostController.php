@@ -6,7 +6,7 @@ use App\Models\Genre;
 use App\Models\Post;
 use App\Models\PostComment;
 use App\Models\Topic;
-use App\Models\UserVote;
+use App\Services\VoteService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,10 +16,10 @@ use Illuminate\Validation\Rules\File;
 
 class PostController extends Controller
 {
-    public function vote(Request $request, Post $post)
+    public function vote(Request $request, Post $post, VoteService $votes)
     {
         $user = $request->user();
-            if ($user->isBannedFromTopic($post->topic_id)) {
+        if ($user->isBannedFromTopic($post->topic_id)) {
             return response()->json(['message' => 'You are banned from voting in this topic.'], 403);
         }
 
@@ -28,35 +28,9 @@ class PostController extends Controller
             'is_upvote' => 'required|boolean',
         ]);
 
-        $voteExists = $user->votes()->where([
-            'post_id' => $post->id,
-            'post_comment_id' => $request->post_comment_id,
-            'is_upvote' => $request->is_upvote,
-        ])->first();
-
-        if ($voteExists) {
-            $voteExists->delete();
-        } else {
-            $user->votes()->updateOrCreate([
-                'post_id' => $post->id,
-                'post_comment_id' => $request->post_comment_id,
-            ], [
-                'is_upvote' => $request->is_upvote,
-            ]);
-        }
-
-        if ($request->filled('post_comment_id')) {
-            $comment = PostComment::find($request->post_comment_id);
-            return response()->json([
-                'upvote_count' => $comment->votes()->where('is_upvote', true)->count(),
-                'downvote_count' => $comment->votes()->where('is_upvote', false)->count(),
-            ]);
-        }
-
-        return response()->json([
-            'upvote_count' => $post->votes()->where('is_upvote', '=', true)->count(),
-            'downvote_count' => $post->votes()->where('is_upvote', '=', false)->count(),
-        ]);
+        return response()->json($votes->toggle(
+            $user, $post, $request->post_comment_id, $request->is_upvote
+        ));
     }
 
     public function share(Post $post)

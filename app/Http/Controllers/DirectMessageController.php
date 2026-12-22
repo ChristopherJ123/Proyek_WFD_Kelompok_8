@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ConversationService;
 use Illuminate\Http\Request;
 use App\Models\DirectMessage;
 use App\Models\User;
@@ -10,21 +11,20 @@ use Illuminate\Support\Facades\Auth;
 
 class DirectMessageController extends Controller
 {
-    public function dmMenu() {
+    public function dmMenu(ConversationService $conversations) {
         $userId = auth()->id();
 
-        $messagedUser = DirectMessage::where('sender_id', $userId)
+        $messages = DirectMessage::where('sender_id', $userId)
         ->orWhere('target_user_id', $userId)
         ->orderByDesc('created_at')
-        ->get()
-        ->map(fn($msg) => $msg->sender_id === $userId ? $msg->receiver : $msg->sender)
-        ->unique('id')
-        ->values();
+        ->get();
+
+        $messagedUser = $conversations->participants($messages, $userId);
 
         return view('direct-message-menu', compact('messagedUser'));
     }
 
-    public function startConversation(Request $request) {
+    public function startConversation(Request $request, ConversationService $conversations) {
 
         $request->validate([
             'username' => 'required|exists:users,username',
@@ -32,7 +32,7 @@ class DirectMessageController extends Controller
 
         $targetUser = User::where('username', $request->username)->first();
 
-        if ($targetUser->id === auth()->id()) {
+        if (!$conversations->canStart(auth()->id(), $targetUser->id)) {
             return back()->with('error', 'You cannot message yourself.');
         }
 

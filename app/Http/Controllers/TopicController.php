@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Genre;
 use App\Models\Topic;
 use App\Models\User;
+use App\Services\TopicFollowService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -18,22 +19,10 @@ use Illuminate\Validation\Rules\File;
 
 class TopicController extends Controller
 {
-    public function followTopic(Request $request, int $topic_id)
+    public function followTopic(Request $request, int $topic_id, TopicFollowService $follows)
     {
-        $user = $request->user();
-
-        $alreadyFollowing = $user->topicFollowings()->where('topic_id', '=', $topic_id)->exists();
-
-        if ($alreadyFollowing) {
-            $user->topicFollowings()->detach($topic_id);
-            $isFollowing = false;
-        } else {
-            $user->topicFollowings()->attach($topic_id);
-            $isFollowing = true;
-        }
-
         return response()->json([
-            'is_following' => $isFollowing,
+            'is_following' => $follows->toggle($request->user(), $topic_id),
         ]);
     }
 
