@@ -1,6 +1,6 @@
 # Testing WHY? — a guide for new contributors
 
-WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–4.
+WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5.
 
 **Start here.** Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
@@ -11,7 +11,8 @@ WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages,
 | Service unit tests | 63 | 268 | Given controlled inputs and dependencies, what decisions and calls does each service make? |
 | HTTP characterization tests | 24 | 145 | Do the routes still produce the previously observed responses and database changes? |
 | Milestone 4 factories and fakes | 22 | 91 | Do generated fixtures, isolated uploads and stateful ban operations behave as expected? |
-| Combined regression run | 109 | 504 | Do all four milestones pass together? |
+| Milestone 5 patching | 8 | 41 | Do the middleware and HTTP endpoints respond correctly when Laravel supplies controlled dependencies? |
+| Combined regression run | 117 | 545 | Do all five milestones pass together? |
 
 The [coverage configuration](tests/coverage-services.xml) measures only `app/Services` while Pest runs `tests/Unit/Services`. The eight services reached **97/97 executable lines, 19/19 methods and 8/8 classes** in one run. The report counts constructors among methods. These numbers describe the current revision. The directory-based configuration will include new services and service tests automatically.
 
@@ -93,7 +94,7 @@ $phpOptions = @()
 if (-not (php -m | Select-String '^pdo_sqlite$')) {
     $phpOptions = @('-d', 'extension=pdo_sqlite')
 }
-php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles tests/Feature/Characterization tests/Unit/Services --compact
+php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles tests/Feature/Characterization tests/Unit/Services tests/Feature/Patching --compact
 ~~~
 
 Use only `tests/Feature/Characterization` as the test path for the 24 characterization cases. Milestone 4 requires CLI PHP GD for generated images. Check it with `php --ri gd`. SQLite must be available in the CLI PHP installation. These tests use Laravel's in-process HTTP client, migrations and seeded test rows. SQLite behavior may differ from a deployed MySQL database.
@@ -174,7 +175,7 @@ Notification rules differ. An accepted-answer author, a parent-comment author an
 | Cleanup | `afterEach` closes Mockery so unsatisfied expectations fail and doubles do not carry into the next test. |
 | Boundary analysis | HTTP cases exercise 255-character and 256-character report and ban reasons. |
 
-The original characterization fixture uses fixed IDs. Milestone 4 adds generated data and two types of fakes. Dedicated patching exercises, Gherkin BDD, browser automation and load tests remain outside these milestones.
+The original characterization fixture uses fixed IDs. Milestone 4 adds generated data and two types of fakes. Milestone 5 demonstrates facade and container patching. Gherkin BDD, browser automation and load tests remain outside these milestones.
 
 ## 6. Characterization evidence and known defects
 
@@ -206,7 +207,7 @@ To reproduce the 22 cases and 91 assertions, use the isolated PowerShell environ
 php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles --compact
 ~~~
 
-The four repository cases can also run independently with `php vendor/bin/pest tests/Unit/TestDoubles`. The service coverage runner still measures only the original 63 service cases. The 109-case command above includes the 24 characterization cases, the 63 service cases and these 22 additional cases.
+The four repository cases can also run independently with `php vendor/bin/pest tests/Unit/TestDoubles`. The service coverage runner still measures only the original 63 service cases. The full regression command includes those 63 cases, 24 characterization cases, 22 factory and fake cases, and 8 patching cases.
 
 ### Building related records
 
@@ -256,7 +257,59 @@ These are validation and persistence checks. Simulating a reported size does not
 
 The service checks `moderatedTopics()` directly when unbanning. A Mockery relationship supplies that answer without querying SQLite. The fake models repository state only. The HTTP characterization tests remain responsible for verifying real SQL, Eloquent mass assignment and redirects.
 
-## 8. Extending and troubleshooting
+## 8. Milestone 5 — patching Laravel dependencies
+
+Patching temporarily changes what an application dependency returns or which object handles a call. The tests use Laravel's facade and container APIs. They leave PHP functions, production classes and application bindings on disk unchanged.
+
+### Authentication facade
+
+[FacadePatchingTest](tests/Feature/Patching/FacadePatchingTest.php) calls the real [AdminOnly middleware](app/Http/Middleware/AdminOnly.php) directly. It controls `Auth::check()` and `Auth::user()` with Mockery. No sign-in or persisted account is needed. For example, the JSON guest case sets the request's Accept header and supplies these expectations.
+
+~~~php
+Auth::shouldReceive('check')->once()->andReturnFalse();
+Auth::shouldReceive('user')->never();
+~~~
+
+| Case | Controlled input | Verified behavior |
+|---|---|---|
+| PATCH-01 | Signed in, role 2 | The protected handler receives the same request and its response passes through. |
+| PATCH-02 | Signed in, role 1 | Redirect to the dashboard with the admin warning. |
+| PATCH-03 | Guest requesting JSON | HTTP 401 with the authentication error. |
+| PATCH-04 | Browser guest | Redirect to the dashboard with the authentication warning. |
+
+The three rejection cases fail if the protected handler runs. Both guest cases also forbid looking up a user. The test saves the original authentication manager in `beforeEach` and restores it with `Auth::swap()` in `afterEach`.
+
+### Container replacement
+
+[ContainerPatchingTest](tests/Feature/Patching/ContainerPatchingTest.php) sends HTTP requests using the [shared fixture](tests/Feature/Characterization/communityFixture.php). The test binds a replacement before Laravel resolves the controller. For example, this setup simulates an actor who does not moderate topic 5.
+
+~~~php
+$bans = Mockery::mock(TopicBanRepository::class);
+$bans->expects()->isModerator('5', 1)->andReturnFalse();
+$bans->shouldNotReceive('exists', 'create');
+$this->instance(TopicBanRepository::class, $bans);
+~~~
+
+| Case | Replacement behavior | Verified result |
+|---|---|---|
+| PATCH-05 | Repository reports an existing ban | HTTP 400 with the duplicate-ban message and no creation call. |
+| PATCH-06 | Repository recognizes moderator record 11 | HTTP 200 and one creation call with the exact target, reason and moderator ID. |
+| PATCH-07 | Repository denies moderator status | HTTP 403 before a duplicate lookup or write. |
+| PATCH-08 | ReportService returns false | HTTP 400 with the duplicate-post-report message. |
+
+The first three cases run the real TopicBanService. The last isolates ReportController by replacing the service itself. Real validation and database lookups still run. Each case checks that the corresponding table stays empty, even when the replacement accepts a ban. Laravel tears down the test application after each case, discarding its container instances.
+
+### Reproduce the run
+
+Use the isolated SQLite environment in section 2, including `$phpOptions`. All eight cases live under Feature, so the Laravel test bootstrap and RefreshDatabase apply even when the middleware is called directly.
+
+~~~powershell
+php @phpOptions vendor/bin/pest tests/Feature/Patching --compact
+~~~
+
+The isolated run passed 8 cases with 41 assertions. To repeat the shuffled regression check, append `--order-by=random --random-order-seed=505` to the full command in section 2. This run passed 117 cases with 545 assertions. Shuffling helps reveal tests that depend on state left behind by an earlier case.
+
+## 9. Extending and troubleshooting
 
 1. Select a behavior and identify the route in [routes/web.php](routes/web.php). Write a characterization case before changing the controller.
 2. Run it against the existing code. Check status, response, relevant database rows and any operation that must be skipped.
