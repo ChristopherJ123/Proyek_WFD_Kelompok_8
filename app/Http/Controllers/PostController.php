@@ -19,9 +19,9 @@ class PostController extends Controller
     public function vote(Request $request, Post $post)
     {
         $user = $request->user();
-        if ($user->isBannedFromTopic($post->topic_id)) {
-        return response()->json(['message' => 'You are banned from voting in this topic.'], 403);
-    }
+            if ($user->isBannedFromTopic($post->topic_id)) {
+            return response()->json(['message' => 'You are banned from voting in this topic.'], 403);
+        }
 
         $request->validate([
             'post_comment_id' => 'nullable|numeric',

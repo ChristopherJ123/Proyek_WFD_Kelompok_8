@@ -8,7 +8,7 @@
                     <a
                         href="{{ route('topics.show', $post->topic) }}"
                         class="font-bold text-3xl">y/{{ $post->topic->name }}</a>
-                    <div class="font-sans tracking-wide text-gray-200 text-sm font-medium">{{ $post->created_at->format('d M Y') }}</div>
+                    <div class="font-sans tracking-wide text-gray-200 text-sm font-medium">{{ \Carbon\Carbon::parse($post->created_at)->format('d-m-Y') }}</div>
                 </div>
             </div>
         @endif

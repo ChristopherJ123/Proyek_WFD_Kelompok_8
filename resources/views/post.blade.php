@@ -18,7 +18,7 @@
                         {{ $post->title }}
                     </div>
                     <div class="text-gray-500 tracking-wider text-sm">
-                        CREATED AT: {{ $post->created_at->format('d-m-Y') }}
+                        CREATED AT: {{ \Carbon\Carbon::parse($post->created_at)->format('d-m-Y') }}
                     </div>
                 </div>
                 <div class="flex gap-2">
