@@ -1,12 +1,14 @@
 # Testing WHY? — a guide for new contributors
 
-WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5.
+WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5 and 7. Milestone 6 remains pending.
 
 **Start here.** The coverage script currently returns a failure for DEF-002 after writing the reports. Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
 ## 1. What the results mean
 
-**114 passed, 3 failed, 0 errors, 0 skipped.** All 117 cases were retained. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
+**Pest regression suite — 114 passed, 3 failed, 0 errors, 0 skipped.** All 117 cases were retained. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
+
+**Behat voting suite — 10 scenarios passed, 58 steps passed.** Section 9 explains how to run this separate integration suite. The Pest totals and service coverage exclude Behat scenarios.
 
 | Suite | Cases | Passed | Failed | Assertions |
 |---|---:|---:|---:|---:|
@@ -180,7 +182,7 @@ Notification rules differ. An accepted-answer author, a parent-comment author an
 | Cleanup | `afterEach` closes Mockery so unsatisfied expectations fail and doubles do not carry into the next test. |
 | Boundary analysis | HTTP cases exercise 255-character and 256-character report and ban reasons. |
 
-The original characterization fixture uses fixed IDs. Milestone 4 adds generated data and two types of fakes. Milestone 5 demonstrates facade and container patching. Gherkin BDD, browser automation and load tests remain outside these milestones.
+The original characterization fixture uses fixed IDs. Milestone 4 adds generated data and two types of fakes. Milestone 5 demonstrates facade and container patching. Milestone 7 reuses the factories for Gherkin BDD. Browser automation and load tests remain pending.
 
 ## 6. Audit of the 117 cases and open defects
 
@@ -334,7 +336,43 @@ php @phpOptions vendor/bin/pest tests/Feature/Patching --compact
 
 The isolated run passed 8 cases with 41 assertions. Section 2 includes the shuffled regression command using seed 505. Section 1 lists the post-audit results.
 
-## 9. Extending and troubleshooting
+## 9. Milestone 7 — voting integration tests with Behat
+
+Behavior-driven development (BDD) describes a rule through examples in the language of the user. Read the [Gherkin feature](tests/BDD/features/voting.feature) first. Each Given prepares a starting condition, When performs an action and Then verifies the outcome. Behat matches these sentences to PHP attributes in [VotingContext](tests/BDD/VotingContext.php).
+
+### Run from the project root
+
+Use `composer install` with development dependencies on a fresh checkout. The lockfile includes Behat 3.35.1. CLI PHP needs PDO SQLite. This PowerShell example loads the extension for the command only if needed.
+
+~~~powershell
+$phpOptions = @()
+if (-not (php -m | Select-String '^pdo_sqlite$')) {
+    $phpOptions = @('-d', 'extension=pdo_sqlite')
+}
+php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --format progress --no-colors
+~~~
+
+Use `--format pretty` in place of `--format progress` to read the scenario steps. Append `--tags @access` to select the two permission checks. Strict mode treats pending and undefined steps as failures.
+
+| Tag | Scenarios | Expected behavior |
+|---|---:|---|
+| @post | 6 | One Scenario Outline runs once per Examples row. A first vote creates a row, repeating the same direction removes it, and switching direction replaces it. |
+| @comment | 1 | A comment downvote leaves the member's post upvote intact and returns comment totals. |
+| @access | 2 | A guest receives 401 and a banned member receives 403. Neither creates a vote. |
+| @validation | 1 | Missing direction produces 422 with an is_upvote validation error and no stored vote. |
+
+### What runs for each scenario
+
+1. [Behat configuration](tests/BDD/behat.php) registers the voting suite and supplies process-local test settings. Behat launches independently of phpunit.xml. Laravel's test teardown uses PHPUnit configuration, so the bootstrap initializes that configuration without loading a PHPUnit suite.
+2. The BeforeScenario hook starts a [Laravel test environment](tests/BDD/LaravelEnvironment.php). Before migrations, a guard requires uncached testing configuration and SQLite `:memory:` with no database URL. If the guard fails, stop and check the active configuration. Keep the guard enabled.
+3. The hook seeds roles. The Background creates a fresh post and comment using the Milestone 4 factories. Signed-in scenarios use Laravel's actingAs helper. Login and browser interactions are outside this suite.
+4. The When step submits JSON to the real `posts.vote` route through Laravel's in-process HTTP kernel. Middleware, validation, [PostController](app/Http/Controllers/PostController.php), [VoteService](app/Services/VoteService.php) and Eloquent execute together. No running web server is required.
+5. Success steps compare the exact JSON totals and query the member's stored vote for the target. Checking the complete list of directions catches an extra row even if the response looks correct. Rejection steps verify the response and an empty votes table.
+6. The AfterScenario hook calls Laravel teardown. RefreshDatabase rolls back the transaction, including fixtures, before the next example.
+
+The verified strict run passed 10 scenarios and 58 steps. The separate Pest rerun retained the three failures described in section 6. No voting rule or known defect was changed.
+
+## 10. Extending and troubleshooting
 
 1. Select a behavior and identify the route in [routes/web.php](routes/web.php). Write a characterization case before changing the controller.
 2. Run it against the existing code. Check status, response, relevant database rows and any operation that must be skipped.
