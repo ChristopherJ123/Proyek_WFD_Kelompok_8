@@ -1,6 +1,6 @@
 # Testing WHY? — a guide for new contributors
 
-WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5 and 7. Milestone 6 remains pending.
+WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5, 7 and 8. Milestone 6 remains pending.
 
 **Start here.** The coverage script currently returns a failure for DEF-002 after writing the reports. Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
@@ -8,7 +8,7 @@ WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages,
 
 **Pest regression suite — 114 passed, 3 failed, 0 errors, 0 skipped.** All 117 cases were retained. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
 
-**Behat voting suite — 10 scenarios passed, 58 steps passed.** Section 9 explains how to run this separate integration suite. The Pest totals and service coverage exclude Behat scenarios.
+**Behat integration tests — 35 scenarios passed and 2 failed across 8 features.** Both failures reproduce the same open defects as Pest. Sections 9 and 10 explain how to run and interpret the scenarios. The Pest totals and service coverage exclude Behat.
 
 | Suite | Cases | Passed | Failed | Assertions |
 |---|---:|---:|---:|---:|
@@ -349,10 +349,10 @@ $phpOptions = @()
 if (-not (php -m | Select-String '^pdo_sqlite$')) {
     $phpOptions = @('-d', 'extension=pdo_sqlite')
 }
-php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --format progress --no-colors
+php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --format progress --no-colors --suite voting
 ~~~
 
-Use `--format pretty` in place of `--format progress` to read the scenario steps. Append `--tags @access` to select the two permission checks. Strict mode treats pending and undefined steps as failures.
+Use `--format pretty` in place of `--format progress` to read the scenario steps. Append `--tags '@access'` to select the two permission checks. Strict mode treats pending and undefined steps as failures.
 
 | Tag | Scenarios | Expected behavior |
 |---|---:|---|
@@ -372,7 +372,47 @@ Use `--format pretty` in place of `--format progress` to read the scenario steps
 
 The verified strict run passed 10 scenarios and 58 steps. The separate Pest rerun retained the three failures described in section 6. No voting rule or known defect was changed.
 
-## 10. Extending and troubleshooting
+## 10. Milestone 8 — integration tests across the forum
+
+Seven new features add 27 scenarios to the original 10 voting scenarios. Each row of a Scenario Outline counts as a separate scenario. The full strict run executed 190 steps, with 188 passing and 2 failing. No steps were skipped, pending or undefined.
+
+| Feature and suite name | Step definitions | Behavior checked | Passed | Failed |
+|---|---|---|---:|---:|
+| [voting](tests/BDD/features/voting.feature) | [VotingContext](tests/BDD/VotingContext.php) | Cast, switch and remove votes, comment isolation, access and validation | 10 | 0 |
+| [authentication](tests/BDD/features/authentication.feature) | [AuthenticationContext](tests/BDD/AuthenticationContext.php) | Username and email login, incorrect password, logout | 4 | 0 |
+| [topic_follow](tests/BDD/features/topic_follow.feature) | [TopicContext](tests/BDD/TopicContext.php) | Follow, unfollow and guest rejection | 3 | 0 |
+| [topic_ban](tests/BDD/features/topic_ban.feature) | [TopicContext](tests/BDD/TopicContext.php) | Moderator and administrator attribution, denied and duplicate bans, unban | 4 | 1 |
+| [reporting](tests/BDD/features/reporting.feature) | [ReportContext](tests/BDD/ReportContext.php) | First and duplicate post and comment reports, conflicting identifiers | 4 | 1 |
+| [accepted_answer](tests/BDD/features/accepted_answer.feature) | [AnswerContext](tests/BDD/AnswerContext.php) | Select and replace an answer, prevent changes by a non-author | 3 | 0 |
+| [notifications](tests/BDD/features/notifications.feature) | [NotificationContext](tests/BDD/NotificationContext.php) | Read flags and destinations for accepted answers, replies, upvotes and direct messages | 4 | 0 |
+| [administration](tests/BDD/features/administration.feature) | [AdminContext](tests/BDD/AdminContext.php) | Promotion, demotion and denied promotion | 3 | 0 |
+| **Total** | | | **35** | **2** |
+
+[FeatureContext](tests/BDD/FeatureContext.php) supplies the shared hooks, role fixtures, account setup and response status checks. Each suite uses its own feature path and inherits those steps through its context. The authentication suite submits credentials through the login endpoint. Other features typically use Laravel's `actingAs` helper to start with a signed-in user. All scenarios use the guarded SQLite environment from section 9. No browser or running server is needed.
+
+### Run all scenarios or isolate a finding
+
+Use the PowerShell `$phpOptions` setup in section 9. Run from the repository root. Quote tags in PowerShell so it passes the leading `@` to Behat.
+
+~~~powershell
+# Full strict run. A failing assertion produces a nonzero exit code.
+php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --format progress --no-colors
+
+# Reproduce both findings with the steps visible.
+php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --tags '@defect' --format pretty
+
+# Inspect one feature, including its defect scenario.
+php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --suite reporting
+~~~
+
+### Reading the failures
+
+- **DEF-001** (`@DEF-001`). The administrator also moderates the topic. The ban endpoint returns 200, but the saved record has a null administrator ID. The scenario compares it with the actual signed-in account ID.
+- **DEF-002** (`@DEF-002`). After a valid report, the member resubmits the same payload with a different comment in the URL. The endpoint returns 200 and stores two reports. The scenario requires one report and a rejection status of 400 or 422. The count assertion fails first.
+
+Both scenarios use normal assertions and run by default. Filtering on `@defect` reproduced exactly two failures in 11 steps. The other 35 scenarios passed independently. The Pest rerun also retained its audited baseline of 114 passes and 3 failures. These five failing checks across both runners describe two distinct defects.
+
+## 11. Extending and troubleshooting
 
 1. Select a behavior and identify the route in [routes/web.php](routes/web.php). Write a characterization case before changing the controller.
 2. Run it against the existing code. Check status, response, relevant database rows and any operation that must be skipped.

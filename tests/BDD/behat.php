@@ -4,7 +4,7 @@ use Behat\Config\Config;
 use Behat\Config\Profile;
 use Behat\Config\Suite;
 use PHPUnit\TextUI\Configuration\Builder;
-use Tests\BDD\VotingContext;
+use Tests\BDD;
 
 // Laravel resets PHPUnit's error handler at teardown, even under Behat.
 (new Builder())->build(['phpunit', '--no-configuration']);
@@ -26,8 +26,20 @@ foreach ([
     $_SERVER[$key] = $_ENV[$key] = $value;
 }
 
-$suite = (new Suite('voting'))
-    ->withPaths(__DIR__.'/features/voting.feature')
-    ->withContexts(VotingContext::class);
+$profile = new Profile('default');
+foreach ([
+    'voting' => BDD\VotingContext::class,
+    'authentication' => BDD\AuthenticationContext::class,
+    'topic_follow' => BDD\TopicContext::class,
+    'topic_ban' => BDD\TopicContext::class,
+    'reporting' => BDD\ReportContext::class,
+    'accepted_answer' => BDD\AnswerContext::class,
+    'notifications' => BDD\NotificationContext::class,
+    'administration' => BDD\AdminContext::class,
+] as $feature => $context) {
+    $profile = $profile->withSuite((new Suite($feature))
+        ->withPaths(__DIR__."/features/$feature.feature")
+        ->withContexts($context));
+}
 
-return (new Config())->withProfile((new Profile('default'))->withSuite($suite));
+return (new Config())->withProfile($profile);

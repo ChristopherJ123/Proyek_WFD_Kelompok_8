@@ -2,60 +2,16 @@
 
 namespace Tests\BDD;
 
-use App\Models\Post;
-use App\Models\PostComment;
-use App\Models\User;
 use App\Models\UserVote;
-use Behat\Behat\Context\Context;
-use Behat\Hook\AfterScenario;
-use Behat\Hook\BeforeScenario;
 use Behat\Step\Given;
 use Behat\Step\Then;
 use Behat\Step\When;
-use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Assert;
-use Tests\Factories\PostCommentFactory;
-use Tests\Factories\PostFactory;
 use Tests\Factories\TopicBlockedUserFactory;
-use Tests\Factories\UserFactory;
 use Tests\Factories\UserVoteFactory;
 
-final class VotingContext implements Context
+final class VotingContext extends FeatureContext
 {
-    private LaravelEnvironment $client;
-    private Post $post;
-    private PostComment $comment;
-    private User $member;
-    private TestResponse $response;
-
-    #[BeforeScenario]
-    public function start(): void
-    {
-        $this->client = new LaravelEnvironment('voting');
-        $this->client->startScenario();
-        (require __DIR__.'/../Factories/roles.php')();
-    }
-
-    #[AfterScenario]
-    public function finish(): void
-    {
-        $this->client->finishScenario();
-    }
-
-    #[Given('a post with a comment in a topic')]
-    public function createPost(): void
-    {
-        $this->post = PostFactory::new()->create();
-        $this->comment = PostCommentFactory::new()->create(['post_id' => $this->post->id]);
-    }
-
-    #[Given('I am signed in as a member')]
-    public function signIn(): void
-    {
-        $this->member = UserFactory::new()->member()->create();
-        $this->client->actingAs($this->member);
-    }
-
     #[Given('I am banned from the topic')]
     public function banMember(): void
     {
