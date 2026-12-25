@@ -1,6 +1,6 @@
 # Testing WHY? — a guide for new contributors
 
-WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5, 7 and 8. Milestone 6 remains pending.
+WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5 and 7–9. Milestone 6 remains pending.
 
 **Start here.** The coverage script currently returns a failure for DEF-002 after writing the reports. Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
@@ -8,7 +8,7 @@ WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages,
 
 **Pest regression suite — 114 passed, 3 failed, 0 errors, 0 skipped.** All 117 cases were retained. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
 
-**Behat integration tests — 35 scenarios passed and 2 failed across 8 features.** Both failures reproduce the same open defects as Pest. Sections 9 and 10 explain how to run and interpret the scenarios. The Pest totals and service coverage exclude Behat.
+**Behat integration tests — 35 scenarios passed and 2 failed across 8 features.** Both failures reproduce the same open defects as Pest. [Open the execution report](reports/bdd/index.html) or see section 11 to regenerate it. The Pest totals and service coverage exclude Behat.
 
 | Suite | Cases | Passed | Failed | Assertions |
 |---|---:|---:|---:|---:|
@@ -412,7 +412,32 @@ php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --suite r
 
 Both scenarios use normal assertions and run by default. Filtering on `@defect` reproduced exactly two failures in 11 steps. The other 35 scenarios passed independently. The Pest rerun also retained its audited baseline of 114 passes and 3 failures. These five failing checks across both runners describe two distinct defects.
 
-## 11. Extending and troubleshooting
+## 11. Milestone 9 — BDD execution reports
+
+Run this command from the repository root after installing Composer development dependencies. The [report runner](tests/BDD/report.php) uses the same CLI PHP executable for Behat and enables PDO SQLite in the child process if needed. PHP needs the PDO SQLite extension available, SimpleXML enabled and permission to launch a CLI process.
+
+~~~powershell
+php tests/BDD/report.php
+~~~
+
+The command runs every suite once in strict mode, including both scenarios tagged `@defect`. It writes a fresh set of files, checks scenario names and outcomes in JSON against JUnit, and checks the scenario total against the text transcript. It then publishes the reports and returns Behat's exit code. **A nonzero exit is expected while the two defects remain open.** Check the final verification message and the timestamp on the HTML page before relying on the files. An interrupted run can leave an earlier report in place.
+
+| Output | Use |
+|---|---|
+| [HTML summary](reports/bdd/index.html) | Select **Show failures only** to isolate the failed assertions. Open **Step details** for the Gherkin transcript and example tables. |
+| [Text transcript](reports/bdd/execution.txt) | Read scenario steps, PHP step definitions, example rows and failure messages. |
+| [Behat JSON](reports/bdd/results.json) | Inspect per-scenario results, source locations, timings and failure details programmatically. |
+| [JUnit directory](reports/bdd/junit/) | Eight XML files, one per suite. The two failures appear in [topic_ban.xml](reports/bdd/junit/topic_ban.xml) and [reporting.xml](reports/bdd/junit/reporting.xml). |
+
+The verified run passed **35 of 37 scenarios (94.59%)** and **188 of 190 steps**. There were no skipped, pending or undefined scenarios. DEF-001 failed because the stored administrator ID was null. DEF-002 returned HTTP 200 and left two reports where one should remain. Sections 6 and 10 explain the intended behavior and reproduction steps.
+
+The [HTML template](tests/BDD/report-view.php) embeds the scenario results and transcript. Keep the companion files beside the HTML page so its export links work offline. Generated files are ignored by Git. To share a snapshot, run the following after checking the results, then extract the archive and open `index.html`.
+
+~~~powershell
+Compress-Archive -Path reports/bdd/index.html,reports/bdd/execution.txt,reports/bdd/results.json,reports/bdd/junit -DestinationPath reports/bdd/WHY-BDD.zip -Force
+~~~
+
+## 12. Extending and troubleshooting
 
 1. Select a behavior and identify the route in [routes/web.php](routes/web.php). Write a characterization case before changing the controller.
 2. Run it against the existing code. Check status, response, relevant database rows and any operation that must be skipped.
