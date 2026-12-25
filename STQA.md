@@ -1,12 +1,12 @@
 # Testing WHY? — a guide for new contributors
 
-WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–5 and 7–9. Milestone 6 remains pending.
+WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–9.
 
 **Start here.** The coverage script currently returns a failure for DEF-002 after writing the reports. Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
 ## 1. What the results mean
 
-**Pest regression suite — 114 passed, 3 failed, 0 errors, 0 skipped.** All 117 cases were retained. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
+**Pest regression suite — 126 passed, 3 failed, 0 errors, 0 skipped.** All 117 audited cases were retained and the 12 advanced test double cases passed. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
 
 **Behat integration tests — 35 scenarios passed and 2 failed across 8 features.** Both failures reproduce the same open defects as Pest. [Open the execution report](reports/bdd/index.html) or see section 11 to regenerate it. The Pest totals and service coverage exclude Behat.
 
@@ -16,9 +16,10 @@ WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages,
 | HTTP tests in Characterization | 24 | 22 | 2 | 144 |
 | Milestone 4 factories and fakes | 22 | 22 | 0 | 91 |
 | Milestone 5 patching | 8 | 8 | 0 | 41 |
-| **Combined regression run** | **117** | **114** | **3** | **537** |
+| Milestone 6 advanced test doubles | 12 | 12 | 0 | 31 |
+| **Combined regression run** | **129** | **126** | **3** | **568** |
 
-The pass rate is 97.44%. The pre-audit run passed 117 cases with 545 assertions. Revised checks and cases stopping at their first failed assertion changed the assertion count.
+The current Pest pass rate is 97.67%. The original audit established a baseline of 114 passes and 3 failures. The shuffled Milestone 6 run reproduced those same failures and added 12 passes.
 
 The [coverage configuration](tests/coverage-services.xml) measures only `app/Services` while Pest runs `tests/Unit/Services`. The eight services reached **97/97 executable lines, 19/19 methods and 8/8 classes** in one run. The report counts constructors among methods. These numbers describe the current revision. The directory-based configuration will include new services and service tests automatically.
 
@@ -231,10 +232,10 @@ A **factory** constructs input data. A **fake** performs a simplified version of
 To reproduce the 22 cases and 91 assertions, use the isolated PowerShell environment from section 2 and replace its last command with this one.
 
 ~~~powershell
-php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles --compact
+php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles/InMemoryRepositoryTest.php --compact
 ~~~
 
-The four repository cases can also run independently with `php vendor/bin/pest tests/Unit/TestDoubles`. The service coverage runner still measures only the original 63 service cases. The full regression command includes those 63 cases, 24 characterization cases, 22 factory and fake cases, and 8 patching cases.
+The four repository cases can also run independently with `php vendor/bin/pest tests/Unit/TestDoubles/InMemoryRepositoryTest.php`. The service coverage runner still measures only the original 63 service cases. Section 2 runs all 129 Pest cases, including the Advanced subdirectory.
 
 ### Building related records
 
@@ -336,6 +337,39 @@ php @phpOptions vendor/bin/pest tests/Feature/Patching --compact
 
 The isolated run passed 8 cases with 41 assertions. Section 2 includes the shuffled regression command using seed 505. Section 1 lists the post-audit results.
 
+## Milestone 6 — advanced test doubles and mock objects
+
+Run these cases from the project root. They use the real service classes with in-memory objects and Mockery. They require neither SQLite nor a running web server.
+
+~~~powershell
+php vendor/bin/pest tests/Unit/TestDoubles/Advanced
+~~~
+
+The isolated run passed **12 cases with 31 assertions**. Each file closes Mockery after every case to verify outstanding expectations and release the doubles.
+
+| Technique | Cases | What the tests demonstrate |
+|---|---:|---|
+| [Dummy objects](tests/Unit/TestDoubles/Advanced/DummyTest.php) | 2 | A non-author can be rejected without a populated answer candidate. Demoting a bound account needs no username lookup. |
+| [Stubs](tests/Unit/TestDoubles/Advanced/StubTest.php) | 2 | A missing username prevents promotion. An existing ban produces a duplicate result for an authorized moderator. |
+| [Spies](tests/Unit/TestDoubles/Advanced/SpyTest.php) | 4 | Inspect the administrator ban payload and the unban target. Verify that an unauthorized ban and a duplicate post report cause no insert. |
+| [Exception mocks](tests/Unit/TestDoubles/Advanced/MockExceptionTest.php) | 4 | Simulate failures during ban creation, ban deletion, report creation and clearing an accepted answer. |
+
+### How to read the tests
+
+A dummy fills an unused argument. In the demotion case the constructor receives a dummy lookup model, while a separate partial mock stands in for the account being updated. A stub supplies the answer to a query. Its test checks the service's decision without requiring an exact call count.
+
+A spy records calls so the test can ask what happened after the service returned. For example, the unban spy supplies a deletion count of one, then the test checks the returned result and the exact deletion arguments.
+
+~~~php
+$result = (new TopicBanService($bans))->unban($actor, 5, 3);
+expect($result)->toBe('unbanned');
+$bans->shouldHaveReceived('delete')->with(5, 3)->once();
+~~~
+
+The exception tests set expectations before the call. Mockery's `andThrow()` simulates an unavailable persistence operation. Pest checks the exception type and message. If clearing the previous answer fails, the new answer must remain unmarked and its `save()` method must never run. These cases exercise service-level failure paths. They do not establish how an HTTP client sees a database outage.
+
+The administrator spy checks the issuer ID **sent to the repository**. DEF-001 checks what the database **actually stores**. The spy passes while the HTTP case still fails. Similarly, the duplicate post spy covers a normal post report, while DEF-002 concerns conflicting comment identifiers. Both defects remain open.
+
 ## 9. Milestone 7 — voting integration tests with Behat
 
 Behavior-driven development (BDD) describes a rule through examples in the language of the user. Read the [Gherkin feature](tests/BDD/features/voting.feature) first. Each Given prepares a starting condition, When performs an action and Then verifies the outcome. Behat matches these sentences to PHP attributes in [VotingContext](tests/BDD/VotingContext.php).
@@ -410,7 +444,7 @@ php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --suite r
 - **DEF-001** (`@DEF-001`). The administrator also moderates the topic. The ban endpoint returns 200, but the saved record has a null administrator ID. The scenario compares it with the actual signed-in account ID.
 - **DEF-002** (`@DEF-002`). After a valid report, the member resubmits the same payload with a different comment in the URL. The endpoint returns 200 and stores two reports. The scenario requires one report and a rejection status of 400 or 422. The count assertion fails first.
 
-Both scenarios use normal assertions and run by default. Filtering on `@defect` reproduced exactly two failures in 11 steps. The other 35 scenarios passed independently. The Pest rerun also retained its audited baseline of 114 passes and 3 failures. These five failing checks across both runners describe two distinct defects.
+Both scenarios use normal assertions and run by default. Filtering on `@defect` reproduced exactly two failures in 11 steps. The other 35 scenarios passed independently. Together with the three Pest failures in section 1, these five failing checks describe two distinct defects.
 
 ## 11. Milestone 9 — BDD execution reports
 
