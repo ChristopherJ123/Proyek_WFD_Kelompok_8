@@ -21,6 +21,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 13 | Bab 11 | [15 tes interaksi](tests/UI/specs/interactions.spec.ts) untuk komentar, voting, keanggotaan topik dan jawaban diterima |
 | 14 | Bab 11 | [15 tes pelaporan dan pengelolaan akses](tests/UI/specs/moderation.spec.ts) untuk laporan, moderasi topik, dan peran admin |
 | 15 | Bab 11 | [15 tes komunikasi](tests/UI/specs/messaging.spec.ts) untuk pesan langsung dan notifikasi |
+| 16 | Performance Testing | [Grafana k6](tests/Performance/scenario.js), lingkungan Laravel dan MySQL terisolasi, tiga skenario smoke dan baseline |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -48,6 +49,30 @@ Hasil gabungan Chromium mencakup 81 tes. Sebanyak 77 lulus dan 4 gagal pada DEF-
 - Gunakan basis data pengujian terisolasi. Playwright berbagi SQLite dalam satu eksekusi. Jaga 21 postingan awal untuk uji pagination dan pisahkan data yang berubah antarkasus.
 - Setelah menjalankan tes terpilih, jalankan ulang seluruh suite terkait agar laporan lokal mencakup semua kasus. Periksa nama kasus gagal, hasil yang dilewati, dan perubahan berkas sebelum menutup milestone.
 
-## Pekerjaan berikutnya
+## Catatan Milestone 16
 
-Pengujian performa masih diperlukan. Nomor milestone, alat, alur pengguna, profil beban, dan kriteria kelulusan belum disepakati. Tambahkan kebutuhan baru di sini setelah dikonfirmasi.
+Eksekusi `c745269ec67b4cde8e32ae1a03f7c137` lulus untuk ketiga skenario. Smoke satu kali dan tiga putaran baseline masing-masing 30 detik per skenario menghasilkan 285 permintaan HTTP, 285 pemeriksaan lulus, dan nol kegagalan HTTP. Nilai p95 tertinggi per skenario adalah 1.391,5 ms untuk login beserta dashboard, 375,8 ms untuk Explore, dan 266,4 ms untuk detail postingan. Hasil ini hanya berlaku pada satu VU.
+
+- [Panduan demo dan perintah](STQA.md#milestone-16) menjelaskan persiapan di Windows. [Runner](tests/Performance/run.ps1) memakai MySQL lokal terpisah di port 33816 dan server Laravel di port 8792. Setiap eksekusi memakai direktori dan kredensial baru. Tidak perlu menjalankan layanan MySQL untuk pengembangan.
+- PERF-01 mengukur alur login ke dashboard, PERF-02 mengukur Explore untuk tamu, dan PERF-03 mengukur detail postingan beserta komentar untuk tamu. Ketiganya dihitung satu kali per skenario meski diulang dalam smoke dan baseline.
+- Pertahankan [data kecil](tests/Performance/seed.php) untuk perbandingan berikutnya. Simpan ID eksekusi, jumlah operasi, waktu p95 tiap putaran, dan tingkat kegagalan bersama [laporan lokal](reports/performance/index.html).
+- Sebelum Milestone 17, siapkan server dengan beberapa worker PHP dan ukur kembali acuan satu VU pada server itu. Pisahkan pengaruh perubahan server dari pengaruh pertambahan data dan pengguna.
+
+## Rencana Milestone 17–20
+
+Profil beban dan ambang berikut masih berupa usulan. Playwright tetap memeriksa antarmuka di browser, sedangkan [Grafana k6](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/) mengukur permintaan HTTP.
+
+| Milestone | Jenis pengujian | Skenario dan hasil yang dicari |
+|---|---|---|
+| 17 | Beban baca dan volume data | PERF-04 dashboard akun yang mengikuti topik, 05 Popular berdasarkan genre, 06 Explore acak dan urutan tanggal, 07 pencarian dengan dan tanpa hasil, 08 detail postingan dengan sedikit dan banyak komentar. Bandingkan data kecil dan besar pada beban yang sama. |
+| 18 | Transaksi dan konsistensi | PERF-09 memberi dan mengganti suara, 10 mengikuti dan meninggalkan topik, 11 menulis komentar, 12 mengirim dan membuka pesan, 13 membuka notifikasi dan memeriksa status baca. Gunakan akun berbeda per VU dan verifikasi perubahan data setelah eksekusi. |
+| 19 | Beban campuran dan batas kapasitas | PERF-14 beban normal, 15 peningkatan bertahap sampai batas aman, 16 lonjakan singkat, 17 pemulihan ke beban awal. Bandingkan p95, laju permintaan berhasil, kegagalan, CPU dan memori per tahap. |
+| 20 | Ketahanan dan laporan | PERF-18 jalankan beban stabil selama 15–30 menit. Bandingkan awal dan akhir, ulangi pengukuran acuan, lalu ekspor [laporan HTML](https://grafana.com/docs/k6/latest/results-output/web-dashboard/) dan ringkasan JSON. |
+
+### Ketentuan yang diusulkan
+
+- Pisahkan skrip di `tests/Performance/`, hasil di `reports/performance/`, serta server dan basis data MySQL khusus pengujian. Gunakan beberapa worker PHP untuk uji serentak. [Server bawaan PHP pada Windows](https://www.php.net/manual/en/features.commandline.webserver.php) hanya cocok untuk pemeriksaan awal satu pengguna.
+- Pertahankan 21 postingan Playwright. Buat data performa terpisah yang dapat diulang, misalnya 200 dan 2.000 postingan. Pulihkan kondisi awal sebelum setiap pengulangan, termasuk pesan dan notifikasi yang belum dibaca.
+- Mulai dengan 1 VU, lalu 5 dan 10 VU dengan jeda antartindakan. Kalibrasikan beban berikutnya berdasarkan hasil, kapasitas mesin dan batas yang disepakati. Catat spesifikasi, jumlah worker, volume data, konfigurasi cache, dan versi aplikasi. Matikan debug dan Xdebug pada server uji.
+- Untuk beban normal, usulkan p95 per operasi baca di bawah 1 detik, operasi tulis di bawah 1,5 detik, dan kegagalan HTTP tak terduga di bawah 1%. [Ambang k6](https://grafana.com/docs/k6/latest/using-k6/thresholds/) perlu dikalibrasi sebelum penilaian. Verifikasi hasil bisnis secara terpisah. Jangan hitung halaman login sebagai dashboard yang berhasil.
+- Pisahkan waktu autentikasi dari beban rutin. Gunakan akun dan sesi terisolasi, token CSRF yang sesuai, serta pemeriksaan tujuan pengalihan. Catat defect fungsional secara terpisah dari penurunan performa. Hentikan peningkatan beban jika muncul kesalahan berkelanjutan atau sumber daya mendekati batas aman.

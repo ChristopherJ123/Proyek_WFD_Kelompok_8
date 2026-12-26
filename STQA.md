@@ -1,15 +1,16 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Proyek STQA ini menguji aturan bisnis, interaksi antarkomponen, dan pengalaman pengguna di browser. Cakupan saat ini meliputi Milestone 1–15. Pengujian performa belum masuk dalam hasil berikut.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–16 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP dengan satu pengguna virtual.
 
-[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Kinerja HTTP](#milestone-16) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
 | Pest | Unit, isolasi, dan regresi HTTP | 129 | 126 | 3 | [Hasil regresi](reports/combined/regression.xml) |
 | Behat | Integrasi dengan BDD | 37 | 35 | 2 | [Laporan BDD](reports/bdd/index.html) |
 | Playwright | Antarmuka web di Chromium | 81 | 77 | 4 | [Laporan browser](reports/playwright/html/index.html) |
-| **Total** | **Milestone 1–15** | **247** | **238** | **9** | **6 defect** |
+| Grafana k6 | Smoke dan baseline, satu hitungan per skenario unik | 3 | 3 | 0 | [Laporan kinerja](reports/performance/index.html) |
+| **Total** | **Milestone 1–16** | **250** | **241** | **9** | **6 defect** |
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
@@ -39,6 +40,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
+| Performance Testing · Grafana k6 | 16 | [Skenario HTTP](tests/Performance/scenario.js) | 3 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -50,7 +52,8 @@ tests/
 ├── Factories/       Pembuat data uji dan peran pengguna
 ├── Doubles/Fakes/   Implementasi pengganti untuk dependensi
 ├── BDD/             Skenario Gherkin, langkah PHP, dan konfigurasi Behat
-└── UI/              Spesifikasi Playwright, objek halaman, dan server uji
+├── UI/              Spesifikasi Playwright, objek halaman, dan server uji
+└── Performance/     Skenario k6, server Laravel, data MySQL, dan pembuat laporan
 reports/             Hasil eksekusi lokal
 ```
 
@@ -168,6 +171,51 @@ Buka [spesifikasi pesan dan notifikasi](tests/UI/specs/messaging.spec.ts) bersam
 2. **UI-DM-07 dan UI-DM-08 — Membuka riwayat.** Masuk sebagai `inbox`. Tiga pesan menghasilkan dua kontak unik, dengan `writer` di urutan pertama. Klik nama tersebut untuk memeriksa apakah aplikasi membuka kembali percakapan yang benar.
 3. **UI-NOTIF-02 — Membaca notifikasi.** Masuk sebagai `listener`, buka Notifications, lalu klik Open message pada pesan Meeting tomorrow. Pastikan percakapan dengan `writer` terbuka. Kembali ke Notifications dan periksa bahwa pemberitahuan tadi sudah hilang.
 4. **UI-NOTIF-07 — Memeriksa identitas pemilih jawaban.** Bob memilih komentar Use soft pastels milik `artist` pada Art lesson 6. Masuk sebagai `artist` dan bandingkan nama yang tampil di notifikasi dengan akun yang memilih jawaban.
+
+## Milestone 16
+
+**Performance Testing dengan Grafana k6.** Buka [laporan HTML](reports/performance/index.html) berdampingan dengan [skrip k6](tests/Performance/scenario.js). Saat demo, tunjukkan perbedaan antara satu operasi pengguna dan satu permintaan HTTP.
+
+| ID | Alur yang diukur | Bukti keberhasilan |
+|---|---|---|
+| PERF-01 | Buka formulir login, kirim kredensial dan token CSRF, lalu buka dashboard dengan sesi yang sama. | Tiga permintaan. Token tersedia, respons 302 menuju dashboard, tautan keluar dan postingan Forum0 terlihat. Sesi baru untuk setiap iterasi. |
+| PERF-02 | Tamu membuka Explore. | Respons 200 dan 20 kartu postingan. Urutan acak diperbolehkan. |
+| PERF-03 | Tamu membuka detail postingan Forum0. | Respons 200, isi postingan dan kedua komentar yang disiapkan muncul. |
+
+### Hasil pengukuran awal
+
+Pada mesin Windows dengan Intel Core i5-12450H, 12 prosesor logis dan RAM tersedia untuk sistem sekitar 15,6 GiB, ketiga skenario lulus. Generator beban, PHP dan MySQL berjalan pada mesin yang sama. Semua waktu dalam milidetik. Kolom smoke berisi satu pengamatan. Kolom p95 hanya memakai data baseline.
+
+| Skenario | Smoke | p95 putaran 1 | p95 putaran 2 | p95 putaran 3 | Jumlah operasi baseline |
+|---|---:|---:|---:|---:|---:|
+| PERF-01 · Login dan dashboard | 1.440,0 | 1.391,5 | 1.287,2 | 1.169,6 | 44 |
+| PERF-02 · Explore | 446,7 | 375,8 | 348,4 | 300,5 | 71 |
+| PERF-03 · Detail postingan | 334,4 | 200,0 | 214,5 | 266,4 | 77 |
+
+Smoke menghasilkan 5 permintaan HTTP dan baseline menghasilkan 280. Seluruh 285 pemeriksaan lulus, dengan 0% kegagalan HTTP. Alur login paling dekat dengan ambang awal pada putaran pertama. Lihat [ringkasan JSON eksekusi acuan](reports/performance/c745269ec67b4cde8e32ae1a03f7c137/summary.json) untuk data per putaran pada mesin demo.
+
+**Smoke** menjalankan tiap alur sekali sebelum pengukuran. **Baseline** menjalankan ketiga skenario secara berurutan selama 30 detik per skenario, sebanyak tiga putaran. Satu pengguna virtual (VU) menunggu satu detik setelah setiap operasi. Ketiga skenario memakai basis data yang sama sepanjang eksekusi. Jeda tidak masuk waktu operasi.
+
+**Cara membaca hasil.** p95 menunjukkan waktu yang mencakup sekitar 95% pengamatan dalam satu putaran. PERF-01 mengukur waktu dari awal pengambilan formulir sampai respons dashboard diterima, termasuk pemrosesan token oleh skrip. PERF-02 dan PERF-03 memakai durasi HTTP k6. Ambang awal p95 adalah di bawah 1.500 ms untuk alur login dan di bawah 1.000 ms untuk masing-masing operasi baca. Semua cek fungsional harus lulus dan tingkat kegagalan HTTP harus di bawah 1%. Ambang ini merupakan target praktikum. Sampel satu VU belum cukup untuk menyimpulkan kapasitas serentak atau waktu render browser.
+
+### Menjalankan k6 di Windows
+
+Gunakan PowerShell 7.4 atau lebih baru dari direktori utama. Siapkan dependensi dengan `composer install` dan `npm ci`. Eksekusi awal memakai PHP 8.4.2 dengan PDO MySQL, MySQL 8.0.30, Node.js 22.18.0 dan Grafana k6 2.4.0. [Pemasang lokal](tests/Performance/install-k6.ps1) memeriksa SHA-256 arsip Windows x64 sebelum ekstraksi.
+
+```powershell
+# Sekali pada mesin baru
+./tests/Performance/install-k6.ps1
+# Demo cepat tanpa baseline
+./tests/Performance/run.ps1 -SmokeOnly
+# Smoke dan tiga putaran baseline
+./tests/Performance/run.ps1
+```
+
+[Runner](tests/Performance/run.ps1) memakai direktori bawaan `C:\laragon\bin\mysql\mysql-8.0.30-winx64\bin`. Gunakan parameter `-MysqlBin` untuk lokasi lain atau `-K6` untuk berkas k6.exe lokal. Pastikan port 33816 dan 8792 kosong. Runner membangun aset Vite, membuat direktori MySQL baru dan akun khusus, lalu menjalankan [Laravel](tests/Performance/server.php) pada loopback. Sebelum migrasi, skrip memeriksa nama basis data dan direktori data MySQL. Debug dan Xdebug dinonaktifkan. Sesi dan cache menggunakan database.
+
+[Seeder](tests/Performance/seed.php) menyiapkan 20 pengguna, 10 topik, 200 postingan, 500 komentar dan 1.000 suara. Server PHP satu proses dan MySQL lokal berhenti setelah pengujian. Data, kredensial sementara, dan log di `tests/Performance/.runtime/<id>/` hanya untuk mesin lokal. Jangan bagikan folder itu.
+
+Setiap eksekusi menyimpan JSON k6 per skenario dan putaran, `summary.json`, serta `index.html` di `reports/performance/<id>/`. [Pembuat laporan](tests/Performance/report.cjs) memperbarui tautan demo setelah eksekusi lengkap. Eksekusi smoke saja mempertahankan laporan lengkap terakhir. Git mengabaikan hasil lokal.
 
 ## Temuan
 
