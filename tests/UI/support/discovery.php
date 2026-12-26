@@ -2,6 +2,7 @@
 
 use Tests\Factories\GenreFactory;
 use Tests\Factories\PostFactory;
+use Tests\Factories\PostCommentFactory;
 use Tests\Factories\TopicFactory;
 use Tests\Factories\UserFactory;
 use Tests\Factories\UserVoteFactory;
@@ -31,6 +32,12 @@ for ($day = 1; $day <= 21; $day++) {
         'description' => 'A practical guide',
         'created_at' => sprintf('2025-01-%02d 12:00:00', $day),
     ]);
+    // Separate threads for selecting and replacing an answer without adding feed posts.
+    if ($day === 3 || $day === 4) {
+        $comments = PostCommentFactory::new()->state(['post_id' => $post->id, 'author_id' => $reader->id]);
+        $comments->create(['message' => 'First suggestion', 'is_marked_answer' => $day === 3]);
+        $comments->create(['message' => 'Second suggestion']);
+    }
     foreach (array_slice([$reader, $author], 0, max(0, 3 - $day)) as $voter) {
         UserVoteFactory::new()->upvote()->create(['user_id' => $voter->id, 'post_id' => $post->id]);
     }
