@@ -1,6 +1,6 @@
 # Testing WHY? — a guide for new contributors
 
-WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–9.
+WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages, and report content. Moderators manage bans, post authors select answers, and administrators manage roles. This guide covers the Software Testing and Quality Assurance (STQA) work completed in milestones 1–10.
 
 **Start here.** The coverage script currently returns a failure for DEF-002 after writing the reports. Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
@@ -14,7 +14,8 @@ Use the chapter table to find a course topic. The directory tree shows how the t
 | Chapter 3 — Test Doubles and Isolation | [Isolated doubles](tests/Unit/TestDoubles/), [factory and storage tests](tests/Feature/TestDoubles/) and [patching tests](tests/Feature/Patching/) show how to control data, replace dependencies and verify interactions. | 42 |
 | Chapter 4 — Integration Testing with BDD | [Gherkin features](tests/BDD/features/) describe user behavior. PHP step definitions exercise Laravel routes, middleware, services and persistence together. | 37 |
 | Supplementary regression testing | [HTTP characterization tests](tests/Feature/Characterization/) support Chapters 2 and 4 by checking behavior across refactoring and exposing the two open defects. | 24 |
-| **Total** | **129 Pest cases and 37 Behat scenarios** | **166** |
+| Web UI Automation | [Playwright authentication tests](tests/UI/specs/authentication.spec.ts) drive Chromium through real Laravel pages using the [Page Object Model](tests/UI/pages/auth.ts). | 10 |
+| **Total** | **129 Pest cases, 37 Behat scenarios and 10 Playwright tests** | **176** |
 
 Each case is counted once under its primary teaching topic. The totals exclude Laravel's starter tests and count each dataset or scenario example separately.
 
@@ -38,6 +39,12 @@ tests/
 │   ├── LaravelEnvironment.php   Laravel setup and database isolation
 │   ├── behat.php                Suite configuration
 │   └── report.php               Execution report runner
+├── UI/
+│   ├── specs/                   Executable Playwright browser tests
+│   ├── pages/                   Page objects and locators
+│   ├── fixtures/                Browser fixtures and account data
+│   ├── support/                 Laravel UI server and database setup
+│   └── playwright.config.ts     Browser, server and reporting settings
 ├── Pest.php                     Pest configuration
 └── TestCase.php                 Laravel test base class
 reports/                         Generated coverage and execution results
@@ -64,6 +71,8 @@ Two similarly named paths use different runners. [Pest.php](tests/Pest.php) appl
 **Pest regression suite — 126 passed, 3 failed, 0 errors, 0 skipped.** All 117 audited cases were retained and the 12 advanced test double cases passed. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
 
 **Behat integration tests — 35 scenarios passed and 2 failed across 8 features.** Both failures reproduce the same open defects as Pest. [Open the execution report](reports/bdd/index.html) or see section 11 to regenerate it. The Pest totals and service coverage exclude Behat.
+
+**Playwright authentication — 10 passed in Chromium.** [Open the browser report](reports/playwright/html/index.html) or see section 12. The three runners execute independently.
 
 | Suite | Cases | Passed | Failed | Assertions |
 |---|---:|---:|---:|---:|
@@ -238,7 +247,7 @@ Notification rules differ. An accepted-answer author, a parent-comment author an
 | Cleanup | `afterEach` closes Mockery so unsatisfied expectations fail and doubles do not carry into the next test. |
 | Boundary analysis | HTTP cases exercise 255-character and 256-character report and ban reasons. |
 
-The original characterization fixture uses fixed IDs. Milestone 4 adds generated data and two types of fakes. Milestone 5 demonstrates facade and container patching. Milestone 7 reuses the factories for Gherkin BDD. Browser automation and load tests remain pending.
+The original characterization fixture uses fixed IDs. Milestone 4 adds generated data and two types of fakes. Milestone 5 demonstrates facade and container patching. Milestones 7 and 10 reuse the factories for Gherkin BDD and browser authentication. Load testing remains pending.
 
 ## 6. Audit of the 117 cases and open defects
 
@@ -526,7 +535,55 @@ The [HTML template](tests/BDD/report-view.php) embeds the scenario results and t
 Compress-Archive -Path reports/bdd/index.html,reports/bdd/execution.txt,reports/bdd/results.json,reports/bdd/junit -DestinationPath reports/bdd/WHY-BDD.zip -Force
 ~~~
 
-## 12. Extending and troubleshooting
+## 12. Milestone 10 — Web UI Automation with Playwright
+
+The [authentication specification](tests/UI/specs/authentication.spec.ts) drives a real headless Chromium browser. These tests cover form validation, JavaScript controls, redirects and session persistence. The verified run passed all 10 cases in 18.4 seconds, with no retries or skips. Firefox and WebKit are outside this milestone.
+
+### Install and run
+
+Start at the repository root with Composer development dependencies installed, Node.js and npm available, and PHP CLI with PDO SQLite. The verified setup used Node 22.18.0, PHP 8.4.2 and Playwright 1.66.1. The root npm dependencies build the application. The separate [UI package](tests/UI/package.json) supplies Playwright, TypeScript and browser fixtures.
+
+~~~powershell
+# Once on a fresh checkout
+composer install
+npm ci
+npm --prefix tests/UI ci
+Push-Location tests/UI
+npx playwright install chromium --only-shell
+Pop-Location
+
+# Repeat from the root
+npm --prefix tests/UI run typecheck
+npm --prefix tests/UI test
+~~~
+
+Use `npm --prefix tests/UI test -- --grep UI-AUTH-07` for one case. The reports reflect the latest run, so rerun the complete suite before sharing results. For a visible browser, install full Chromium with `npx playwright install chromium` inside `tests/UI`, then add `-- --headed` to the test command.
+
+### Page Object Model
+
+[LoginPage, RegistrationPage and DashboardPage](tests/UI/pages/auth.ts) group locators and actions by page. For example, the registration page fills the form, selects Education through Tom Select and submits it. The dashboard page opens the account menu by hovering over the profile link. The [fixtures](tests/UI/fixtures/auth.ts) construct these objects for each test. Specs describe user journeys and reuse these actions.
+
+| Case | User action and expected outcome |
+|---|---|
+| UI-AUTH-01 | Open login and verify usable account inputs, submit button and registration link. |
+| UI-AUTH-02 | Sign in with a username and remain signed in after reloading the dashboard. |
+| UI-AUTH-03 | Repeat the sign-in and reload check with an email address. |
+| UI-AUTH-04 | Enter a wrong password, see the error dialog and verify that profile access redirects to login. |
+| UI-AUTH-05 | Submit empty fields and check native required-field validation and focus. |
+| UI-AUTH-06 | Reveal and hide the password while retaining its value. |
+| UI-AUTH-07 | Register, verify automatic login, sign out and sign back in with the new account. |
+| UI-AUTH-08 | Reuse an existing username with a fresh email and verify the duplicate warning. |
+| UI-AUTH-09 | Submit mismatched passwords and verify the confirmation error. |
+| UI-AUTH-10 | Log out through the account menu and verify that the protected profile redirects to login. |
+
+### Isolation and evidence
+
+- [Playwright configuration](tests/UI/playwright.config.ts) starts its own server at `http://127.0.0.1:8791`. Leave that port free. It builds the current Vite assets under `public/build/ui-tests/` and ignores the developer's `public/hot` file. No separate Vite or Laravel process is needed.
+- [Server setup](tests/UI/support/server.php) creates a fresh SQLite file and compiled views in a randomly named directory under `tests/UI/.runtime/`. It checks the connection before migrations and seeds roles, Education and a test member. Laravel handles real form submissions, CSRF tokens and database sessions. Each test receives a fresh browser context. One worker shares the run's database across the ten cases. Generated run folders remain locally and are ignored by Git.
+- The fixture serves the layouts' jQuery, SweetAlert2 and Tom Select URLs from npm packages locked in `tests/UI/package-lock.json`. This exercises the real widgets independently of CDN availability. Application endpoints are not mocked.
+- Playwright writes [HTML](reports/playwright/html/index.html), [JUnit](reports/playwright/junit.xml) and [JSON](reports/playwright/results.json) reports. Failed tests retain screenshots, videos and traces under `reports/playwright/test-results/`. These may contain typed test credentials. Keep them local or review them before sharing.
+
+## 13. Extending and troubleshooting
 
 1. Select a behavior and identify the route in [routes/web.php](routes/web.php). Write a characterization case before changing the controller.
 2. Run it against the existing code. Check status, response, relevant database rows and any operation that must be skipped.
