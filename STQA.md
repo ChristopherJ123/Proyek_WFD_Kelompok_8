@@ -1,6 +1,6 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Proyek STQA ini menguji aturan bisnis, interaksi antarkomponen, dan pengalaman pengguna di browser. Cakupan saat ini meliputi Milestone 1–13. Pengujian performa belum masuk dalam hasil berikut.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Proyek STQA ini menguji aturan bisnis, interaksi antarkomponen, dan pengalaman pengguna di browser. Cakupan saat ini meliputi Milestone 1–14. Pengujian performa belum masuk dalam hasil berikut.
 
 [Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
@@ -8,8 +8,8 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 |---|---|---:|---:|---:|---|
 | Pest | Unit, isolasi, dan regresi HTTP | 129 | 126 | 3 | [Hasil regresi](reports/combined/regression.xml) |
 | Behat | Integrasi dengan BDD | 37 | 35 | 2 | [Laporan BDD](reports/bdd/index.html) |
-| Playwright | Antarmuka web di Chromium | 51 | 49 | 2 | [Laporan browser](reports/playwright/html/index.html) |
-| **Total** | **Milestone 1–13** | **217** | **210** | **7** | **4 defect** |
+| Playwright | Antarmuka web di Chromium | 66 | 64 | 2 | [Laporan browser](reports/playwright/html/index.html) |
+| **Total** | **Milestone 1–14** | **232** | **225** | **7** | **4 defect** |
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Tujuh pengujian gagal karena empat defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
@@ -38,7 +38,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 2 · Unit Testing | 1–3 | [Unit/Services](tests/Unit/Services/) | 63 |
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
-| Bab 11 · Modern Browser Automation | 10–13 | [UI/specs](tests/UI/specs/) | 51 |
+| Bab 11 · Modern Browser Automation | 10–14 | [UI/specs](tests/UI/specs/) | 66 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -125,6 +125,9 @@ Bab 11 melanjutkan materi **Bab 5 — Web UI Automation**. Keduanya menguji alur
 | 13 · UI-VOTE-01–05 | Memberi, mengganti, dan membatalkan suara pada postingan dan komentar, memeriksa penghitung terpisah, serta menolak suara tamu | 5 | 0 |
 | 13 · UI-FOLLOW-01–02 | Mengikuti dan berhenti mengikuti topik melalui ikon lonceng, lalu memeriksa status keanggotaan | 2 | 0 |
 | 13 · UI-ANSWER-01–03 | Memeriksa pembatasan bagi pengguna lain serta memilih dan mengganti jawaban sebagai penulis postingan | 3 | 0 |
+| 14 · [UI-REPORT-01–05](tests/UI/specs/moderation.spec.ts) | Melaporkan postingan dan komentar, mewajibkan alasan, serta menolak laporan berulang dari akun yang sama pada kedua jenis konten | 5 | 0 |
+| 14 · UI-MOD-01–05 | Memeriksa batas akses anggota, validasi alasan blokir, dampak blokir per topik, pembukaan blokir, dan wewenang admin | 5 | 0 |
+| 14 · UI-ADMIN-01–05 | Menolak akses anggota, memeriksa daftar admin, mengangkat anggota, menolak nama pengguna yang tidak ditemukan, dan mencabut akses admin | 5 | 0 |
 
 [Server uji](tests/UI/support/server.php) membuat basis data SQLite baru untuk setiap eksekusi. Satu worker memakai basis data itu bersama, sedangkan setiap tes mendapat sesi browser baru. [Fixture](tests/UI/fixtures/discovery.ts) masuk sebagai `reader`. [Data uji](tests/UI/support/discovery.php) berisi tiga tulisan dari topik yang diikuti, satu tulisan lain dalam genre pilihan, dan 17 tulisan seni. Total 21 tulisan dengan batas 20 per halaman membuat perpindahan halaman mudah diperiksa.
 
@@ -144,6 +147,16 @@ Buka [spesifikasi interaksi](tests/UI/specs/interactions.spec.ts) bersama [Discu
 2. **UI-VOTE-03** — Alice memberi upvote pada First suggestion. Setelah halaman dimuat ulang, penghitung komentar itu menjadi satu. Penghitung postingan dan komentar lainnya tetap nol.
 3. **UI-FOLLOW-02** — Alice bergabung melalui Join, lalu keluar melalui ikon lonceng. Periksa tombol dan ikon setelah memuat ulang halaman. Milestone 12 menguji perubahan daftar postingan di Home, sedangkan contoh ini memeriksa kesesuaian dua kontrol keanggotaan.
 4. **UI-ANSWER-03** — Bob membuka Keyboard shortcuts dan memindahkan tanda jawaban dari First suggestion ke Second suggestion. Setelah halaman dimuat ulang, hanya komentar kedua yang bertanda ✓ Marked as Answer.
+
+#### Demo Milestone 14
+
+Buka [spesifikasi pengujian](tests/UI/specs/moderation.spec.ts) bersama [ModerationPage dan AdminPage](tests/UI/pages/moderation.ts). [Fixture moderasi](tests/UI/support/moderation.php) menyiapkan akun terpisah untuk tiap perubahan hak akses. Tiga contoh berikut memperlihatkan perbedaan antara pesan di layar dan dampak tindakan setelah pengguna berganti sesi.
+
+1. **UI-REPORT-05 — Laporan ganda.** Alice melaporkan komentar First suggestion pada postingan Reading list. Setelah halaman dimuat ulang, Alice melaporkan komentar yang sama dengan alasan berbeda. Aplikasi menolak laporan kedua karena akun dan targetnya sama.
+2. **UI-MOD-03 — Batas blokir.** Moderator `reviewer` memblokir `visitor` dari Books. Setelah masuk sebagai `visitor`, tunjukkan pesan larangan berkomentar di Books. Buka Keyboard shortcuts di Testing dan tunjukkan bahwa kolom komentar masih aktif.
+3. **UI-ADMIN-05 — Pencabutan hak akses.** Admin `operator` menghapus peran admin dari akun `retiring`. Periksa daftar setelah halaman dimuat ulang. Masuk sebagai `retiring` dan buka `/admin-dashboard`. Aplikasi mengarahkan pengguna kembali ke dashboard biasa dan menampilkan peringatan.
+
+**Mengapa DEF-001 dan DEF-002 masih terbuka?** Tes browser memeriksa dampak blokir yang terlihat dan laporan dengan ID yang konsisten. Tes HTTP dan BDD juga memeriksa identitas pemberi sanksi di basis data serta laporan dengan ID komentar yang berbeda antara URL dan isi permintaan.
 
 ## Temuan
 
@@ -242,6 +255,10 @@ npm --prefix tests/UI test -- topics.spec.ts posts.spec.ts
 npm --prefix tests/UI test -- interactions.spec.ts
 # Contoh demo pemindahan tanda jawaban
 npm --prefix tests/UI test -- --grep UI-ANSWER-03
+# Milestone 14 saja
+npm --prefix tests/UI test -- moderation.spec.ts
+# Demo pembatasan komentar per topik
+npm --prefix tests/UI test -- --grep UI-MOD-03
 # Semua tes browser
 npm --prefix tests/UI test
 ```

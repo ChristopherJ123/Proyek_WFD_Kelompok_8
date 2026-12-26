@@ -75,6 +75,7 @@ if ($setup) {
     $education = Tests\Factories\GenreFactory::new()->create(['name' => 'Education']);
     UserFactory::new()->member()->create(['username' => 'alice', 'email' => 'alice@example.test']);
     require __DIR__.'/discovery.php';
+    require __DIR__.'/moderation.php';
     exit(0);
 }
 
