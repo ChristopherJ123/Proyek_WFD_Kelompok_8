@@ -1,6 +1,6 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Proyek STQA ini menguji aturan bisnis, interaksi antarkomponen, dan pengalaman pengguna di browser. Cakupan saat ini meliputi Milestone 1–11. Pengujian performa belum masuk dalam hasil berikut.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Proyek STQA ini menguji aturan bisnis, interaksi antarkomponen, dan pengalaman pengguna di browser. Cakupan saat ini meliputi Milestone 1–12. Pengujian performa belum masuk dalam hasil berikut.
 
 [Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian)
 
@@ -8,10 +8,10 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 |---|---|---:|---:|---:|---|
 | Pest | Unit, isolasi, dan regresi HTTP | 129 | 126 | 3 | [Hasil regresi](reports/combined/regression.xml) |
 | Behat | Integrasi dengan BDD | 37 | 35 | 2 | [Laporan BDD](reports/bdd/index.html) |
-| Playwright | Antarmuka web di Chromium | 20 | 19 | 1 | [Laporan browser](reports/playwright/html/index.html) |
-| **Total** | **Milestone 1–11** | **186** | **180** | **6** | **3 defect** |
+| Playwright | Antarmuka web di Chromium | 36 | 34 | 2 | [Laporan browser](reports/playwright/html/index.html) |
+| **Total** | **Milestone 1–12** | **202** | **195** | **7** | **4 defect** |
 
-Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Enam pengujian gagal karena tiga defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
+Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Tujuh pengujian gagal karena empat defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
 ## Alur demo
 
@@ -38,7 +38,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 2 · Unit Testing | 1–3 | [Unit/Services](tests/Unit/Services/) | 63 |
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
-| Otomasi antarmuka web | 10–11 | [UI/specs](tests/UI/specs/) | 20 |
+| Otomasi antarmuka web | 10–12 | [UI/specs](tests/UI/specs/) | 36 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -117,8 +117,18 @@ Buka berkas Gherkin dan kelas konteksnya berdampingan. **Given** menyiapkan peng
 | 10 · [UI-AUTH-01–10](tests/UI/specs/authentication.spec.ts) | Formulir masuk, nama pengguna dan email, validasi, tampilan kata sandi, pendaftaran, sesi, dan keluar | 10 | 0 |
 | 11 · [UI-NAV-01–08](tests/UI/specs/discovery.spec.ts) | Home, Popular, Explore, pencarian dengan dan tanpa hasil, pengurutan, serta perpindahan halaman | 7 | 1 |
 | 11 · UI-PROF-01–02 | Melihat profil penulis tanpa izin edit dan memastikan perubahan biografi sendiri bertahan setelah halaman dimuat ulang | 2 | 0 |
+| 12 · [UI-TOPIC-01–10](tests/UI/specs/topics.spec.ts) | Hak akses, pembuatan topik, validasi, urutan aturan, bergabung, keluar, mengubah deskripsi, dan menghapus topik | 10 | 0 |
+| 12 · [UI-POST-01–06](tests/UI/specs/posts.spec.ts) | Menerbitkan, membaca, memvalidasi, menyunting, dan menghapus postingan serta memeriksa tombol khusus penulis | 5 | 1 |
 
 [Server uji](tests/UI/support/server.php) membuat basis data SQLite baru untuk setiap eksekusi. Satu worker memakai basis data itu bersama, sedangkan setiap tes mendapat sesi browser baru. [Fixture](tests/UI/fixtures/discovery.ts) masuk sebagai `reader`. [Data uji](tests/UI/support/discovery.php) berisi tiga tulisan dari topik yang diikuti, satu tulisan lain dalam genre pilihan, dan 17 tulisan seni. Total 21 tulisan dengan batas 20 per halaman membuat perpindahan halaman mudah diperiksa.
+
+#### Demo Milestone 12 — Pengelolaan topik dan postingan
+
+1. Buka [TopicPage](tests/UI/pages/topic.ts) dan UI-TOPIC-07. Bob bergabung dengan Books. Setelah halaman dimuat ulang, tombol tetap bertuliskan Joined dan tulisan Reading list muncul di Home.
+2. Buka [PostPage](tests/UI/pages/post.ts) dan UI-POST-04. Bob membuat tulisan di Drawing, mengubah judul dan isi, lalu memuat ulang URL yang sama untuk memeriksa hasil penyimpanan.
+3. Bandingkan UI-POST-02 dan UI-POST-03. Judul kosong ditolak sesuai harapan. Ketika hanya isi yang kosong, perhatikan perbedaan antara petunjuk formulir dan pesan validasi.
+
+Tes penghapusan hanya menggunakan topik atau postingan yang dibuat dalam kasus itu sendiri. Tes hak akses memeriksa tampilan tombol di browser. Pemeriksaan izin pada permintaan HTTP langsung berada di luar cakupan tes tersebut.
 
 ## Temuan
 
@@ -129,6 +139,7 @@ Semua temuan masih terbuka. Tes tetap memeriksa perilaku yang diharapkan. Satu d
 | DEF-001 | Admin yang juga moderator memblokir pengguna. Identitas admin harus tersimpan. | Permintaan berhasil, tetapi `admin_id` dan `moderator_id` sama-sama kosong. | [HTTP](tests/Feature/Characterization/ModerationNotificationTest.php) dan [BDD](tests/BDD/features/topic_ban.feature) · 2 |
 | DEF-002 | Laporkan komentar 10, lalu kirim lagi dengan ID 9 di URL dan 10 di isi permintaan. Sistem seharusnya menolak permintaan kedua dan menyimpan satu laporan. | Service menerima target yang berbeda. HTTP mengembalikan 200 dan dua laporan tersimpan. | [Unit](tests/Unit/Services/ReportServiceTest.php), [HTTP](tests/Feature/Characterization/ReportAnswerAdminTest.php), dan [BDD](tests/BDD/features/reporting.feature) · 3 |
 | DEF-003 | Di Explore, pilih Best → Popular → Date, lalu Next. Urutan Date seharusnya bertahan dan hanya Browser basics tersisa. | Halaman kedua menampilkan Best. Parameter pengurutan hilang sehingga [controller](app/Http/Controllers/ExplorePageController.php) memilih urutan acak. Tes berhenti saat memeriksa label. | [UI-NAV-08](tests/UI/specs/discovery.spec.ts) · 1 |
+| DEF-004 | Isi judul dan kosongkan isi postingan. Mengikuti petunjuk [Body Text (Optional)](resources/views/register-post.blade.php), pengguna seharusnya bisa menerbitkan tulisan tanpa isi. | Formulir menampilkan pesan bahwa deskripsi wajib diisi. [PostController](app/Http/Controllers/PostController.php) mewajibkan deskripsi. Ketidaksesuaian ini perlu diklarifikasi sebelum menentukan apakah label atau aturan validasi yang harus diubah. | [UI-POST-03](tests/UI/specs/posts.spec.ts) · 1 |
 
 ## Persiapan
 
@@ -210,6 +221,9 @@ Jalankan dari direktori utama di terminal baru. Perintah terakhir membuat ulang 
 ```powershell
 npm --prefix tests/UI run typecheck
 npm --prefix tests/UI test -- --grep UI-NAV-08
+# Milestone 12 saja
+npm --prefix tests/UI test -- topics.spec.ts posts.spec.ts
+# Semua tes browser
 npm --prefix tests/UI test
 ```
 
