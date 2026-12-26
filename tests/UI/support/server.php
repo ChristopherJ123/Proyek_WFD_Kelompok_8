@@ -72,8 +72,9 @@ if ($setup) {
         throw new RuntimeException($kernel->output());
     }
     (require dirname(__DIR__, 2).'/Factories/roles.php')();
-    Tests\Factories\GenreFactory::new()->create(['name' => 'Education']);
+    $education = Tests\Factories\GenreFactory::new()->create(['name' => 'Education']);
     UserFactory::new()->member()->create(['username' => 'alice', 'email' => 'alice@example.test']);
+    require __DIR__.'/discovery.php';
     exit(0);
 }
 
