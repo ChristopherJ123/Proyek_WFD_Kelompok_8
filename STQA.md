@@ -4,6 +4,61 @@ WHY? is a Laravel 12 discussion forum. Users follow topics, vote, send messages,
 
 **Start here.** The coverage script currently returns a failure for DEF-002 after writing the reports. Run `.\tests\coverage-services.ps1` from the repository root in PowerShell. Open the [combined HTML report](reports/combined/html/index.html), then read [the follow test](tests/Unit/Services/TopicFollowServiceTest.php) beside [its service](app/Services/TopicFollowService.php). The setup below explains what to install on a fresh checkout.
 
+## Course Material Mapping
+
+Use the chapter table to find a course topic. The directory tree shows how the tests run. **Chapter 3 spans both `Unit/` and `Feature/`** because some examples need Laravel's application environment and others work with plain PHP objects.
+
+| Course material | What to study | Cases |
+|---|---|---:|
+| Chapter 2 — Unit Testing | [Service tests](tests/Unit/Services/) isolate business decisions using fixtures, datasets and assertions. The [coverage runner](tests/coverage-services.ps1) measures the eight services. | 63 |
+| Chapter 3 — Test Doubles and Isolation | [Isolated doubles](tests/Unit/TestDoubles/), [factory and storage tests](tests/Feature/TestDoubles/) and [patching tests](tests/Feature/Patching/) show how to control data, replace dependencies and verify interactions. | 42 |
+| Chapter 4 — Integration Testing with BDD | [Gherkin features](tests/BDD/features/) describe user behavior. PHP step definitions exercise Laravel routes, middleware, services and persistence together. | 37 |
+| Supplementary regression testing | [HTTP characterization tests](tests/Feature/Characterization/) support Chapters 2 and 4 by checking behavior across refactoring and exposing the two open defects. | 24 |
+| **Total** | **129 Pest cases and 37 Behat scenarios** | **166** |
+
+Each case is counted once under its primary teaching topic. The totals exclude Laravel's starter tests and count each dataset or scenario example separately.
+
+### Directory structure
+
+~~~text
+tests/
+├── Unit/
+│   ├── Services/                 Chapter 2 · Pest service tests
+│   └── TestDoubles/              Chapter 3 · in-memory repository tests
+│       └── Advanced/             Chapter 3 · dummies, stubs, spies and mocks
+├── Feature/
+│   ├── TestDoubles/              Chapter 3 · factories and fake uploads
+│   ├── Patching/                 Chapter 3 · facade and container replacement
+│   └── Characterization/         Supplementary · HTTP tests and shared fixture
+├── Factories/                    Support · model generators and role fixture
+├── Doubles/Fakes/                Support · in-memory ban repository
+├── BDD/
+│   ├── features/                 Chapter 4 · executable Gherkin scenarios
+│   ├── *Context.php             Step definitions and shared hooks
+│   ├── LaravelEnvironment.php   Laravel setup and database isolation
+│   ├── behat.php                Suite configuration
+│   └── report.php               Execution report runner
+├── Pest.php                     Pest configuration
+└── TestCase.php                 Laravel test base class
+reports/                         Generated coverage and execution results
+~~~
+
+### Supporting implementations and executable tests
+
+**Executable tests** define scenarios and expected results that Pest or Behat counts. **Supporting implementations** supply data, substitute dependencies or connect steps to application code. A helper can be reused across many cases without adding a case of its own.
+
+| Teaching example | Supporting implementation | Executable test |
+|---|---|---|
+| Chapter 2 · vote transitions | [VoteService](app/Services/VoteService.php) is the production code under test. | [VoteServiceTest.php](tests/Unit/Services/VoteServiceTest.php) checks creating, switching and removing votes. |
+| Chapter 3 · factories | [UserFactory.php](tests/Factories/UserFactory.php) builds member and administrator accounts. | [FactoryTest.php](tests/Feature/TestDoubles/FactoryTest.php) checks generated values and relationships. |
+| Chapter 3 · custom fake | [InMemoryTopicBanRepository.php](tests/Doubles/Fakes/InMemoryTopicBanRepository.php) stores bans in arrays between service calls. | [InMemoryRepositoryTest.php](tests/Unit/TestDoubles/InMemoryRepositoryTest.php) checks creation, duplicate rejection, removal and re-banning. |
+| Chapter 3 · Laravel fake | Laravel supplies the isolated disk through `Storage::fake('public')`. | [StorageFakeTest.php](tests/Feature/TestDoubles/StorageFakeTest.php) submits uploads and checks files, validation and database rows. |
+| Chapter 4 · voting | [VotingContext.php](tests/BDD/VotingContext.php) implements voting steps and inherits setup from [FeatureContext.php](tests/BDD/FeatureContext.php). | [voting.feature](tests/BDD/features/voting.feature) defines the scenarios Behat runs. |
+
+For **Chapter 3 patching**, compare [FacadePatchingTest.php](tests/Feature/Patching/FacadePatchingTest.php) with [ContainerPatchingTest.php](tests/Feature/Patching/ContainerPatchingTest.php). For advanced doubles, see [DummyTest.php](tests/Unit/TestDoubles/Advanced/DummyTest.php), [StubTest.php](tests/Unit/TestDoubles/Advanced/StubTest.php), [SpyTest.php](tests/Unit/TestDoubles/Advanced/SpyTest.php) and [MockExceptionTest.php](tests/Unit/TestDoubles/Advanced/MockExceptionTest.php).
+
+Two similarly named paths use different runners. [Pest.php](tests/Pest.php) applies Laravel setup and database refresh to PHP tests under `tests/Feature/`. Behat reads `.feature` files under `tests/BDD/features/` and uses [its own configuration](tests/BDD/behat.php). Section 2 covers Pest commands. Sections 9–11 cover Behat and its reports.
+
 ## 1. What the results mean
 
 **Pest regression suite — 126 passed, 3 failed, 0 errors, 0 skipped.** All 117 audited cases were retained and the 12 advanced test double cases passed. The three failures expose two defects. See [the full JUnit results](reports/combined/regression.xml) and section 6.
