@@ -76,6 +76,7 @@ if ($setup) {
     UserFactory::new()->member()->create(['username' => 'alice', 'email' => 'alice@example.test']);
     require __DIR__.'/discovery.php';
     require __DIR__.'/moderation.php';
+    require __DIR__.'/messaging.php';
     exit(0);
 }
 

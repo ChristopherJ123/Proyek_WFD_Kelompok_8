@@ -1,6 +1,6 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Proyek STQA ini menguji aturan bisnis, interaksi antarkomponen, dan pengalaman pengguna di browser. Cakupan saat ini meliputi Milestone 1–14. Pengujian performa belum masuk dalam hasil berikut.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Proyek STQA ini menguji aturan bisnis, interaksi antarkomponen, dan pengalaman pengguna di browser. Cakupan saat ini meliputi Milestone 1–15. Pengujian performa belum masuk dalam hasil berikut.
 
 [Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
@@ -8,10 +8,10 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 |---|---|---:|---:|---:|---|
 | Pest | Unit, isolasi, dan regresi HTTP | 129 | 126 | 3 | [Hasil regresi](reports/combined/regression.xml) |
 | Behat | Integrasi dengan BDD | 37 | 35 | 2 | [Laporan BDD](reports/bdd/index.html) |
-| Playwright | Antarmuka web di Chromium | 66 | 64 | 2 | [Laporan browser](reports/playwright/html/index.html) |
-| **Total** | **Milestone 1–14** | **232** | **225** | **7** | **4 defect** |
+| Playwright | Antarmuka web di Chromium | 81 | 77 | 4 | [Laporan browser](reports/playwright/html/index.html) |
+| **Total** | **Milestone 1–15** | **247** | **238** | **9** | **6 defect** |
 
-Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Tujuh pengujian gagal karena empat defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
+Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
 ## Alur demo
 
@@ -38,7 +38,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 2 · Unit Testing | 1–3 | [Unit/Services](tests/Unit/Services/) | 63 |
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
-| Bab 11 · Modern Browser Automation | 10–14 | [UI/specs](tests/UI/specs/) | 66 |
+| Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -128,6 +128,8 @@ Bab 11 melanjutkan materi **Bab 5 — Web UI Automation**. Keduanya menguji alur
 | 14 · [UI-REPORT-01–05](tests/UI/specs/moderation.spec.ts) | Melaporkan postingan dan komentar, mewajibkan alasan, serta menolak laporan berulang dari akun yang sama pada kedua jenis konten | 5 | 0 |
 | 14 · UI-MOD-01–05 | Memeriksa batas akses anggota, validasi alasan blokir, dampak blokir per topik, pembukaan blokir, dan wewenang admin | 5 | 0 |
 | 14 · UI-ADMIN-01–05 | Menolak akses anggota, memeriksa daftar admin, mengangkat anggota, menolak nama pengguna yang tidak ditemukan, dan mencabut akses admin | 5 | 0 |
+| 15 · [UI-DM-01–08](tests/UI/specs/messaging.spec.ts) | Daftar kosong, percakapan baru, validasi penerima dan isi, balasan, status baca, urutan kontak, serta riwayat percakapan | 7 | 1 |
+| 15 · UI-NOTIF-01–07 | Daftar kosong, tujuan dan status baca untuk pesan, komentar, balasan, jawaban diterima dan upvote, serta identitas pemilih jawaban | 6 | 1 |
 
 [Server uji](tests/UI/support/server.php) membuat basis data SQLite baru untuk setiap eksekusi. Satu worker memakai basis data itu bersama, sedangkan setiap tes mendapat sesi browser baru. [Fixture](tests/UI/fixtures/discovery.ts) masuk sebagai `reader`. [Data uji](tests/UI/support/discovery.php) berisi tiga tulisan dari topik yang diikuti, satu tulisan lain dalam genre pilihan, dan 17 tulisan seni. Total 21 tulisan dengan batas 20 per halaman membuat perpindahan halaman mudah diperiksa.
 
@@ -158,6 +160,15 @@ Buka [spesifikasi pengujian](tests/UI/specs/moderation.spec.ts) bersama [Moderat
 
 **Mengapa DEF-001 dan DEF-002 masih terbuka?** Tes browser memeriksa dampak blokir yang terlihat dan laporan dengan ID yang konsisten. Tes HTTP dan BDD juga memeriksa identitas pemberi sanksi di basis data serta laporan dengan ID komentar yang berbeda antara URL dan isi permintaan.
 
+#### Demo Milestone 15
+
+Buka [spesifikasi pesan dan notifikasi](tests/UI/specs/messaging.spec.ts) bersama [MessagesPage dan NotificationsPage](tests/UI/pages/messaging.ts). [Data uji](tests/UI/support/messaging.php) menggunakan akun terpisah untuk percakapan baru, riwayat percakapan, dan notifikasi yang belum dibaca.
+
+1. **UI-DM-05 — Mengirim dan membaca pesan.** Akun `writer` mengirim pesan ke `recipient` dan melihat status Sent. Penerima membuka percakapan, memeriksa bahwa pesan dari percakapan lain tidak muncul, lalu membalas. Setelah masuk kembali, pengirim melihat balasan dan status Seen.
+2. **UI-DM-07 dan UI-DM-08 — Membuka riwayat.** Masuk sebagai `inbox`. Tiga pesan menghasilkan dua kontak unik, dengan `writer` di urutan pertama. Klik nama tersebut untuk memeriksa apakah aplikasi membuka kembali percakapan yang benar.
+3. **UI-NOTIF-02 — Membaca notifikasi.** Masuk sebagai `listener`, buka Notifications, lalu klik Open message pada pesan Meeting tomorrow. Pastikan percakapan dengan `writer` terbuka. Kembali ke Notifications dan periksa bahwa pemberitahuan tadi sudah hilang.
+4. **UI-NOTIF-07 — Memeriksa identitas pemilih jawaban.** Bob memilih komentar Use soft pastels milik `artist` pada Art lesson 6. Masuk sebagai `artist` dan bandingkan nama yang tampil di notifikasi dengan akun yang memilih jawaban.
+
 ## Temuan
 
 Semua temuan masih terbuka. Tes tetap memeriksa perilaku yang diharapkan. Satu defect dapat menyebabkan beberapa tes gagal karena setiap tes mengamati tahap yang berbeda.
@@ -168,6 +179,8 @@ Semua temuan masih terbuka. Tes tetap memeriksa perilaku yang diharapkan. Satu d
 | DEF-002 | Laporkan komentar 10, lalu kirim lagi dengan ID 9 di URL dan 10 di isi permintaan. Sistem seharusnya menolak permintaan kedua dan menyimpan satu laporan. | Service menerima target yang berbeda. HTTP mengembalikan 200 dan dua laporan tersimpan. | [Unit](tests/Unit/Services/ReportServiceTest.php), [HTTP](tests/Feature/Characterization/ReportAnswerAdminTest.php), dan [BDD](tests/BDD/features/reporting.feature) · 3 |
 | DEF-003 | Di Explore, pilih Best → Popular → Date, lalu Next. Urutan Date seharusnya bertahan dan hanya Browser basics tersisa. | Halaman kedua menampilkan Best. Parameter pengurutan hilang sehingga [controller](app/Http/Controllers/ExplorePageController.php) memilih urutan acak. Tes berhenti saat memeriksa label. | [UI-NAV-08](tests/UI/specs/discovery.spec.ts) · 1 |
 | DEF-004 | Isi judul dan kosongkan isi postingan. Mengikuti petunjuk [Body Text (Optional)](resources/views/register-post.blade.php), pengguna seharusnya bisa menerbitkan tulisan tanpa isi. | Formulir menampilkan pesan bahwa deskripsi wajib diisi. [PostController](app/Http/Controllers/PostController.php) mewajibkan deskripsi. Ketidaksesuaian ini perlu diklarifikasi sebelum menentukan apakah label atau aturan validasi yang harus diubah. | [UI-POST-03](tests/UI/specs/posts.spec.ts) · 1 |
+| DEF-005 | Dari Direct Messages, pilih writer di daftar percakapan akun inbox. Riwayat dengan writer seharusnya terbuka. | [Daftar kontak](resources/views/direct-message-menu.blade.php) membuat URL dengan ID numerik. [Model User](app/Models/User.php) mencari berdasarkan username. Tautan menghasilkan HTTP 404 pada data uji. | [UI-DM-08](tests/UI/specs/messaging.spec.ts) · 1 |
+| DEF-006 | Setelah Bob memilih jawaban milik artist, notifikasi untuk artist seharusnya menyebut Bob sebagai pemilih jawaban. | [Tampilan notifikasi](resources/views/notifications.blade.php) menampilkan nama penulis komentar, sehingga artist terlihat memilih jawabannya sendiri. | [UI-NOTIF-07](tests/UI/specs/messaging.spec.ts) · 1 |
 
 ## Persiapan
 
@@ -259,6 +272,10 @@ npm --prefix tests/UI test -- --grep UI-ANSWER-03
 npm --prefix tests/UI test -- moderation.spec.ts
 # Demo pembatasan komentar per topik
 npm --prefix tests/UI test -- --grep UI-MOD-03
+# Milestone 15 saja
+npm --prefix tests/UI test -- messaging.spec.ts
+# Demo status baca pesan
+npm --prefix tests/UI test -- --grep UI-DM-05
 # Semua tes browser
 npm --prefix tests/UI test
 ```
