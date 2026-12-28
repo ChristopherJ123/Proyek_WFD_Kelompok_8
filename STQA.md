@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–22 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–23 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual dan pemeriksaan kualitas kode.
 
-[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -129,12 +129,14 @@ Pada [laporan Playwright](reports/playwright/html/index.html), cari ID kasus dan
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
 | Bab 6 · Performance Testing Fundamentals | 16 dan 21 | [Smoke dan baseline](tests/Performance/scenario.js), [Little’s Law](tests/Performance/little.json) | 6 |
 | Bab 7 · Advanced Performance Testing | 17–20 dan 22 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js), [ketahanan](tests/Performance/endurance.json) dan [distribusi beban](tests/Performance/scaling.json) | 19 |
+| Bab 9 · DevOps Fundamentals | 23 | [Pemeriksaan kualitas kode](tests/CI/lint.cjs) | Terpisah |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
 
 ```text
 tests/
+├── CI/              Runner lint lokal, konfigurasi ESLint dan pembuat laporan
 ├── Unit/            Tes PHP yang berjalan tanpa server dan basis data
 ├── Feature/         Tes yang memerlukan lingkungan Laravel
 ├── Factories/       Pembuat data uji dan peran pengguna
@@ -725,6 +727,49 @@ Untuk membuat ulang laporan tanpa mengirim permintaan, ganti `ID_EKSEKUSI` denga
 ```powershell
 node tests/Performance/scaling-report.cjs reports/performance/ID_EKSEKUSI
 ```
+
+## Milestone 23
+
+### Bab 9 — DevOps Fundamentals dan linting
+
+DevOps menghubungkan pengembangan dan pengoperasian aplikasi melalui tanggung jawab bersama, otomatisasi dan umpan balik. Di WHY?, satu perintah menjalankan pemeriksaan yang sama untuk seluruh tim. Dependensi yang dikunci membantu mengulang pemeriksaan. Laporan memperlihatkan lokasi dan aturan yang perlu ditinjau sebelum perubahan digabungkan.
+
+**Linting** memeriksa kode secara statis. Pemeriksaan sintaks PHP mendeteksi kesalahan penulisan yang menghalangi proses parsing. Pint menilai gaya kode. ESLint mencari pelanggaran aturan JavaScript dan TypeScript. Kompiler TypeScript memeriksa tipe, sedangkan Composer memvalidasi konfigurasi dependensi. Temuan ini dicatat terpisah dari 272 kasus STQA dan enam defect fungsional.
+
+**GitHub Actions** nantinya dapat menjalankan perintah lokal ini sebagai satu langkah dalam sebuah job, lalu menyimpan HTML dan JSON sebagai artifact. Milestone 23 berjalan lokal pada branch `stqa-1`. Belum ada workflow atau pemicu otomatis untuk branch mana pun.
+
+### Menjalankan lint
+
+Dari direktori utama, gunakan Git, PHP CLI dengan Composer dan Node.js seperti lingkungan uji Node 22.18.0. Untuk ESLint 10 pada Node 22 gunakan minimal 22.13. Jalankan tiga perintah instalasi hanya jika dependensi belum tersedia atau lockfile berubah. Chromium, server web dan database tidak diperlukan untuk lint.
+
+```powershell
+composer install
+npm --prefix tests/UI ci
+npm --prefix tests/CI ci --ignore-scripts
+
+npm --prefix tests/CI run lint
+$LASTEXITCODE
+```
+
+[Runner](tests/CI/lint.cjs) mengambil berkas yang tercatat di Git dan berkas baru yang tidak diabaikan. Ia memeriksa PHP termasuk `artisan`, mengecualikan template Blade, dan memeriksa JavaScript serta TypeScript termasuk konfigurasi dan skrip pengujian. [Konfigurasi ESLint](tests/CI/eslint.config.cjs) membedakan lingkungan browser, Node.js, k6 dan TypeScript. Pint memakai `--test`, ESLint memakai `fix: false`, dan TypeScript memakai `--noEmit`. Semua temuan dibiarkan pada kode asal.
+
+### Hasil lint dan demo
+
+Buka [laporan HTML](reports/lint/index.html) untuk demo dan [ringkasan JSON](reports/lint/summary.json) untuk pemrosesan otomatis. Eksekusi berikutnya mengganti kedua laporan lokal.
+
+| Pemeriksaan | Hasil | Interpretasi |
+|---|---|---|
+| PHP syntax | PASS | Seluruh 179 berkas lolos `php -l`. |
+| Laravel Pint | FAIL | 108 dari 179 berkas melanggar aturan format. Rinciannya 46 di `app/`, 31 di `database/`, 2 di `routes/` dan 29 di `tests/`. |
+| Composer | PASS | `composer validate --strict` menerima konfigurasi dan lockfile. |
+| ESLint JavaScript | FAIL | Dari 24 berkas, satu pesan `no-unused-vars` untuk `byStart` di [little-report.cjs](tests/Performance/little-report.cjs) baris 64. |
+| ESLint TypeScript | FAIL | Dari 17 berkas, satu pesan `@typescript-eslint/no-unused-vars` untuk `page` di [discovery.spec.ts](tests/UI/specs/discovery.spec.ts) baris 60. |
+| TypeScript | PASS | Kompilasi dengan [tsconfig Playwright](tests/UI/tsconfig.json) tidak menemukan kesalahan tipe. |
+| actionlint | SKIP | Belum ada YAML di `.github/workflows/`. Setelah ada workflow, runner memerlukan `actionlint` di PATH. |
+
+**Contoh penjelasan saat demo.** Tunjukkan hasil PHP syntax dan Pint berdampingan. Berkas PHP dapat dibaca dengan benar meskipun formatnya melanggar aturan. Lalu tunjukkan parameter `page` di tes Playwright. Tipe parameter valid, tetapi ESLint menemukan bahwa parameter tersebut tidak digunakan. Temuan itu sendiri belum membuktikan kesalahan perilaku aplikasi.
+
+**Kode keluar** 0 berarti semua pemeriksaan yang dijalankan lulus, 1 berarti ada temuan, dan 2 menunjukkan masalah eksekusi alat atau konfigurasi runner. Eksekusi ini menghasilkan **1** dengan tiga PASS, tiga FAIL dan satu SKIP. Pemeriksaan berikutnya tetap berjalan meskipun pemeriksaan sebelumnya menemukan masalah. Periksa bagian ERROR jika alat tidak tersedia.
 
 ## Temuan
 

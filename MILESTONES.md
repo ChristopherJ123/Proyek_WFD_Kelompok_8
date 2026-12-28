@@ -28,6 +28,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 20 | Bab 7 | [Uji ketahanan PERF-18](tests/Performance/endurance.json) dan [laporan PERF-01–18](reports/performance/b29d7937b3684ca29f396ffef7b6b8bd/index.html) |
 | 21 | Bab 6 | [Little’s Law PERF-19–21](tests/Performance/little.json), konsep Locust dan k6, parameter serta metrik |
 | 22 | Bab 7 | [Distribusi lokal PERF-22–25](tests/Performance/scaling.json) dan [laporan akhir 25 skenario](reports/performance/final.html) |
+| 23 | Bab 9 | [DevOps Fundamentals dan linting lokal](STQA.md#milestone-23) dengan [laporan HTML](reports/lint/index.html) dan [JSON](reports/lint/summary.json) |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -126,3 +127,12 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - [Koordinator](tests/Performance/scaling.ps1) membagi akun, menunggu jadwal bersama dan memantau sumber daya. Selisih waktu mulai kedua proses sebesar 1 ms dan 15 ms. Ini demonstrasi multiproses lokal dengan satu mesin dan empat worker PHP. Pengujian lintas mesin belum dilakukan.
 - Jalankan `./tests/Performance/run.ps1 -Scaling`. Lihat [panduan demo](STQA.md#milestone-22) untuk ambang, batas interpretasi dan cara membuat ulang laporan. Kode keluar 1 pada eksekusi ini mencerminkan kegagalan ambang.
 - Pertahankan `workers.json` serta `resources.json`, `worker-*.jsonl` dan `worker-*.json` setiap kasus. [Pembuat laporan](tests/Performance/final-report.cjs) menggabungkan hasil historis dan hasil lokal dalam [HTML](reports/performance/final.html) dan [JSON](reports/performance/final.json). Milestone 22 hanya menjalankan PERF-22–25.
+
+## Catatan Milestone 23
+
+**Bab 9 — DevOps Fundamentals.** [Runner lokal](tests/CI/lint.cjs) menjalankan lint tanpa perbaikan otomatis. Dependensi ESLint dipisahkan di [tests/CI](tests/CI/package.json). Pasang dengan `npm --prefix tests/CI ci --ignore-scripts` setelah menyiapkan dependensi Composer dan UI. Jalankan `npm --prefix tests/CI run lint` dari direktori utama.
+
+- Pemeriksaan sintaks 179 berkas PHP, Composer dan pemeriksaan tipe UI lulus. Pint serta kedua pemeriksaan ESLint gagal. Kode keluar 1 menandai temuan yang perlu ditinjau.
+- Audit awal Pint hanya mencakup `app/` dan `tests/` dengan 75 berkas bermasalah. Cakupan yang diperluas menemukan 31 berkas tambahan di `database/` dan 2 di `routes/`, sehingga totalnya 108. Gunakan cakupan yang sama saat membandingkan hasil berikutnya.
+- ESLint memeriksa 24 berkas JavaScript dan 17 TypeScript. Dua pesan terkait variabel yang tidak dipakai, yaitu `byStart` dan `page`. Pertahankan rincian berkas dan aturan untuk penilaian regresi. Jumlah kasus STQA tetap 272.
+- Git mengabaikan `reports/lint/`. Simpan salinan [ringkasan](reports/lint/summary.json) jika diperlukan sebelum menjalankan ulang. Milestone 24 direncanakan menambahkan workflow GitHub Actions untuk `stqa-1`, memasang actionlint dan mengunggah laporan meskipun ada temuan. Pemeriksaan YAML masih SKIP pada Milestone 23.
