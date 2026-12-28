@@ -24,6 +24,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 16 | Performance Testing | [Grafana k6](tests/Performance/scenario.js), lingkungan Laravel dan MySQL terisolasi, tiga skenario smoke dan baseline |
 | 17 | Performance Testing | [Uji beban dan volume](tests/Performance/load.js) untuk Home, Popular, Explore, pencarian, dan detail diskusi. Lima skenario unik dengan delapan variasi. |
 | 18 | Performance Testing | [Transaksi serentak](tests/Performance/transactions.js) dan [verifikasi MySQL](tests/Performance/verify.php) untuk PERF-09–13 |
+| 19 | Performance Testing | [Beban campuran, stress, lonjakan, dan pemulihan](tests/Performance/capacity.js) untuk PERF-14–17 |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -82,15 +83,26 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - [Panduan demo](STQA.md#milestone-18) menjelaskan perintah dan hasil. [Laporan HTML](reports/performance/transactions.html) memuat p95 dan jumlah baris kumulatif. [Ringkasan JSON](reports/performance/6660a516b2854d78a99a550dbfc78a62/summary.json) memuat pemeriksaan per tahap.
 - Pertahankan [fixture transaksi](tests/Performance/transactions-seed.php) terpisah dari dataset volume. Satu VU menggunakan dua sesi. Tiap tahap memiliki pasangan akun dan target sendiri. Tiga putaran menghasilkan urutan ikuti, tinggalkan, lalu ikuti kembali.
 - Permintaan vote dan follow harus memakai header AJAX sesuai middleware Laravel. Gunakan token CSRF sesi terkait. Jangan masukkan waktu persiapan login ke metrik transaksi.
-- Untuk Milestone 19, pisahkan pengukuran kapasitas dari pemeriksaan konsistensi. Beban saat ini menguji pengguna berbeda pada target bersama. Hasilnya belum mencakup dua tindakan serentak dari akun yang sama.
+- Pengujian konsistensi ini memakai pengguna berbeda pada target bersama. Hasilnya belum mencakup dua tindakan serentak dari akun yang sama.
 
-## Rencana Milestone 19–20
+## Catatan Milestone 19
+
+- [Panduan demo](STQA.md#milestone-19) memuat jadwal, ambang penilaian, batas pengaman, dan cara menjalankan ulang. [Laporan kapasitas](reports/performance/capacity.html) merinci p95, laju sukses, kesalahan, CPU, serta memori per tahap.
+- Jalankan keempat skenario dalam satu proses k6 dan satu instans MySQL uji agar pemulihan diamati langsung setelah lonjakan. Opsi `-Capacity` memilih dataset sedang, memperbarui statistik MySQL, dan menyiapkan akun berbeda hingga 50 VU. Skenario terdahulu tetap memakai konfigurasi masing-masing.
+- Bandingkan tahap menggunakan `summary.json` keluaran [pembuat laporan](tests/Performance/capacity-report.cjs). Metrik bawaan di `k6.json` juga mencakup permintaan persiapan. Simpan `events.jsonl`, `resources.json`, dan `workers.json` bersama hasil setiap eksekusi.
+- PERF-14–17 memeriksa hasil permintaan dan kinerja. Gunakan pemeriksaan MySQL khusus Milestone 18 untuk konsistensi baris transaksi.
+
+- Eksekusi `e6fda1784dae4474a519d2fd65445da0` menghasilkan [laporan kapasitas](reports/performance/capacity.html) dan [rincian tiap tahap](STQA.md#milestone-19). Semua 1.779 cek lulus tanpa kesalahan HTTP. Total kini 264 kasus dan skenario unik, termasuk 17 skenario k6.
+- PERF-14 dan PERF-17 lulus. PERF-15 gagal pertama kali pada 20 VU dengan p95 baca 2.841 ms. PERF-16 gagal pada 50 VU dengan p95 baca 4.868 ms dan tulis 3.653 ms. Pemulihan terkonfirmasi 45 detik setelah kembali ke 5 VU.
+
+## Rencana Milestone 20
+
+Gunakan 5 VU sebagai beban awal uji ketahanan agar hasilnya dapat dibandingkan dengan PERF-14.
 
 Profil beban dan ambang berikut masih berupa usulan. Playwright tetap memeriksa antarmuka di browser, sedangkan [Grafana k6](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/) mengukur permintaan HTTP.
 
 | Milestone | Jenis pengujian | Skenario dan hasil yang dicari |
 |---|---|---|
-| 19 | Beban campuran dan batas kapasitas | PERF-14 beban normal, 15 peningkatan bertahap sampai batas aman, 16 lonjakan singkat, 17 pemulihan ke beban awal. Bandingkan p95, laju permintaan berhasil, kegagalan, CPU dan memori per tahap. |
 | 20 | Ketahanan dan laporan | PERF-18 jalankan beban stabil selama 15–30 menit. Bandingkan awal dan akhir, ulangi pengukuran acuan, lalu ekspor [laporan HTML](https://grafana.com/docs/k6/latest/results-output/web-dashboard/) dan ringkasan JSON. |
 
 ### Ketentuan yang diusulkan

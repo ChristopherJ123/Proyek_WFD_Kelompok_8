@@ -3,6 +3,7 @@ param(
     [switch]$SmokeOnly,
     [switch]$MultiWorker,
     [switch]$Transactions,
+    [switch]$Capacity,
     [ValidateSet('small','medium','large')][string]$Volume,
     [switch]$RefreshStats,
     [string]$Nginx = 'C:/laragon/bin/nginx/nginx-1.22.0/nginx.exe',
@@ -20,6 +21,13 @@ $php = (Get-Command php).Source
 $envs = @{ PERF_RUN = $id; XDEBUG_MODE = 'off' }
 $envs.PERF_VOLUME = ''
 $envs.PERF_TRANSACTIONS = ''
+$envs.PERF_CAPACITY = ''
+if ($Capacity) {
+    if ($Transactions -or $Volume) { throw 'Capacity uses a dedicated medium dataset' }
+    $Volume = 'medium'
+    $RefreshStats = $true
+    $envs.PERF_CAPACITY = '1'
+}
 if ($Transactions) {
     if ($Volume -or $RefreshStats) { throw 'Transactions use their own dataset' }
     $MultiWorker = $true
@@ -109,6 +117,10 @@ try {
         return
     }
     $post = Get-Content "$work/post"
+    if ($Capacity) {
+        & "$PSScriptRoot/capacity.ps1" -K6 $K6 -RunId $id -Processes (@($mysql,$server) + $workers) -SmokeOnly:$SmokeOnly
+        return
+    }
     if ($Volume) {
         & "$PSScriptRoot/load.ps1" -K6 $K6 -RunId $id -Volume $Volume -SmokeOnly:$SmokeOnly
         return

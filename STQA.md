@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–18 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 10 pengguna virtual.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–19 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
 
-[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -13,7 +13,7 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
-**Kinerja HTTP dihitung terpisah.** Ada 260 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 13 skenario k6. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada empat worker, [baseline](reports/performance/baseline-workers.html) memenuhi ambang pada 8 dari 9 pengukuran. [Uji beban dengan statistik tabel yang diperbarui](reports/performance/comparison.html) lulus untuk 72 dari 72 kombinasi. Lihat [hasil awal sebelum pembaruan statistik](#pengaruh-persiapan-data) untuk kegagalan yang juga perlu dijelaskan saat demo.
+**Kinerja HTTP dihitung terpisah.** Ada 264 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 17 skenario k6. Pada [uji kapasitas](reports/performance/capacity.html), beban normal dan pemulihan lulus. Stress dan lonjakan gagal karena latensi. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada empat worker, [baseline](reports/performance/baseline-workers.html) memenuhi ambang pada 8 dari 9 pengukuran. [Uji beban dengan statistik tabel yang diperbarui](reports/performance/comparison.html) lulus untuk 72 dari 72 kombinasi. Lihat [hasil awal sebelum pembaruan statistik](#pengaruh-persiapan-data) untuk kegagalan yang juga perlu dijelaskan saat demo.
 
 ## Alur demo
 
@@ -41,7 +41,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
-| Performance Testing · Grafana k6 | 16–18 | [Baseline](tests/Performance/scenario.js), [uji beban dan volume](tests/Performance/load.js), serta [transaksi](tests/Performance/transactions.js) | 13 |
+| Performance Testing · Grafana k6 | 16–19 | [Baseline](tests/Performance/scenario.js), [uji beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), dan [kapasitas](tests/Performance/capacity.js) | 17 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -338,6 +338,61 @@ Gunakan lingkungan empat worker Milestone 17. Jalankan dari direktori utama di P
 ```
 
 [Runner transaksi](tests/Performance/transactions.ps1) memeriksa p95 per kelompok permintaan, dengan target di bawah 1.500 ms untuk tulis dan 1.000 ms untuk baca. Membuka tautan notifikasi mengubah status baca sehingga masuk kelompok tulis. Tingkat kesalahan HTTP harus di bawah 1%, seluruh pemeriksaan respons harus lulus, dan isi MySQL harus cocok. Pengukuran ini tidak menentukan kapasitas maksimum atau perilaku dua permintaan bersamaan dari akun yang sama.
+
+## Milestone 19
+
+**Beban campuran, stress, lonjakan, dan pemulihan.** Buka [laporan kapasitas](reports/performance/capacity.html) bersama [jadwal beban](tests/Performance/capacity.json). Untuk demo, bandingkan p95 baca dan tulis dengan laju permintaan sukses. Respons HTTP yang benar masih bisa melewati batas waktu yang ditetapkan untuk praktikum.
+
+| ID | Profil | Pertanyaan yang diuji |
+|---|---|---|
+| PERF-14 | 5 VU selama 45 detik | Apakah seluruh jenis aktivitas berjalan dengan benar pada beban normal? |
+| PERF-15 | 10, 20, 30, 40, lalu 50 VU masing-masing 20 detik | Pada tingkat berapa ambang waktu pertama kali terlewati? |
+| PERF-16 | 5 VU selama 20 detik untuk menurunkan beban, lalu langsung 50 VU selama 20 detik | Apakah aplikasi tetap memenuhi ambang ketika beban naik sepuluh kali lipat? |
+| PERF-17 | Kembali ke 5 VU selama 60 detik | Apakah waktu respons dan laju sukses kembali mendekati tahap normal? |
+
+### Cara membaca pengukuran
+
+[Skrip k6](tests/Performance/capacity.js) menjalankan satu rangkaian berkelanjutan pada data sedang dengan empat worker PHP. Setelah statistik MySQL diperbarui, smoke memeriksa 20 tindakan. Sesi untuk 50 akun disiapkan sebelum waktu pengukuran. Tiap pengguna menunggu satu detik setelah setiap tindakan. Jumlah permintaan per detik bergantung pada waktu respons.
+
+Setiap blok 20 tindakan terdiri atas tujuh kunjungan Home atau Explore, lima pembacaan postingan, dua pencarian, dua vote, satu komentar, satu pesan, satu pembukaan notifikasi, dan satu kunjungan topik. Ini adalah campuran simulasi. Perubahan data selama pengukuran dipertahankan di basis data uji yang sama, termasuk saat pemulihan.
+
+- **Latensi dan ketepatan.** Target p95 baca di bawah 1.000 ms, p95 tulis di bawah 1.500 ms, kesalahan HTTP di bawah 1%, serta semua cek respons harus lulus. Pengalihan setelah komentar dan pesan diperiksa tanpa mengikuti pengalihan. Waktu login dan smoke tidak dihitung.
+- **Laju sukses.** Permintaan dikelompokkan berdasarkan waktu mulai. Jumlah respons valid pada kelompok itu dibagi durasi tahap. Permintaan yang masih berlangsung saat beban turun diberi waktu penyelesaian sampai 15 detik.
+- **Pemulihan.** Setiap jendela 15 detik harus memenuhi kriteria dasar, p95 gabungan maksimal 125% dari PERF-14, dan laju sukses minimal 80% dari PERF-14. Waktu konfirmasi diukur sampai akhir dua jendela berturut-turut yang lulus dan tetap stabil sampai akhir. Tahap transisi awal dapat gagal meskipun sistem akhirnya pulih.
+- **Sumber daya.** [Runner](tests/Performance/capacity.ps1) mengambil sampel sekitar sekali per detik untuk proses Nginx, empat PHP FastCGI dan MySQL. CPU adalah rerata persentase terhadap seluruh prosesor logis. Memori adalah puncak jumlah working set dalam MiB, yang dapat menghitung halaman bersama lebih dari sekali. Proses k6 dikecualikan dari angka ini, tetapi berjalan pada mesin yang sama.
+
+### Hasil pengukuran kapasitas
+
+**Dua skenario lulus dan dua gagal.** Semua 1.779 cek respons lulus. Tidak ada kesalahan HTTP dalam 1.879 permintaan, termasuk 100 permintaan persiapan sesi. Kegagalan terjadi karena waktu respons melampaui target.
+
+| Tahap | VU | Permintaan | p95 baca / tulis (ms) | Sukses/detik | CPU | Memori (MiB) | Hasil tahap |
+|---|---:|---:|---:|---:|---:|---:|---|
+| PERF-14 Campuran | 5 | 175 | 443 / 247 | 3,89 | 7,57% | 221 | Lulus |
+| PERF-15 Stress | 10 | 154 | 523 / 491 | 7,70 | 15,54% | 221 | Lulus |
+| Stress | 20 | 230 | 2.841 / 759 | 11,50 | 25,68% | 222 | Gagal |
+| Stress | 30 | 231 | 5.395 / 1.304 | 11,55 | 26,93% | 222 | Gagal |
+| Stress | 40 | 242 | 9.893 / 1.503 | 12,10 | 26,81% | 216 | Gagal |
+| Stress | 50 | 214 | 11.845 / 2.351 | 10,70 | 26,72% | 207 | Gagal |
+| Transisi | 5 | 53 | 2.051 / 299 | 2,65 | 9,28% | 197 | Gagal |
+| PERF-16 Lonjakan | 50 | 258 | 4.868 / 3.653 | 12,90 | 27,33% | 194 | Gagal |
+| PERF-17 Pemulihan | 5 | 222 | 422 / 283 | 3,70 | 8,53% | 193 | Lulus |
+
+**PERF-15 gagal** karena tahap 20 VU sudah melewati ambang baca. Tahap 10 VU masih lulus. Beban 11–19 VU belum diuji, sehingga kapasitas maksimum belum diketahui. Transisi 5 VU sebelum lonjakan juga masih lambat. Hasil PERF-16 mencerminkan urutan beban ini.
+
+**PERF-17 lulus setelah 45 detik.** Pada 15 detik pertama, p95 baca masih 1.299 ms. Pada detik 15–30 dan 30–45, p95 gabungan turun menjadi 425 dan 409 ms dengan laju 4,00 dan 3,67 respons valid per detik. Keduanya memenuhi kriteria pemulihan. Jendela terakhir tetap stabil pada 384 ms dan 4,00 respons valid per detik.
+
+### Menjalankan uji kapasitas
+
+Gunakan prasyarat Milestone 17 dan PowerShell dari direktori utama. Batas pengaman adalah 50 VU, waktu tunggu HTTP 12 detik, dan penghentian jika CPU server melebihi 90% atau jumlah working set melebihi 4 GiB selama 10 sampel berturut-turut. k6 juga memeriksa ambang penghentian pada tingkat kegagalan cek kumulatif 5% setelah jeda evaluasi 15 detik.
+
+```powershell
+# Cek campuran aktivitas sebelum menaikkan beban
+./tests/Performance/run.ps1 -Capacity -SmokeOnly
+# Smoke dan empat skenario dalam satu rangkaian
+./tests/Performance/run.ps1 -Capacity
+```
+
+[Pembuat laporan](tests/Performance/capacity-report.cjs) mengolah sampel k6 dan catatan sumber daya menjadi HTML serta JSON di `reports/performance/<id>/`. Jika batas penilaian terlewati, perintah lengkap mengembalikan status gagal setelah laporan dibuat. Periksa hasil tiap tahap untuk membedakan kegagalan ambang dari kegagalan menjalankan tes.
 
 ## Temuan
 

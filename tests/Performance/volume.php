@@ -28,7 +28,8 @@ DB::transaction(function () use ($totals, $runtime) {
             'name' => "Forum$i", 'owner_id' => $users[10]->id, 'genre_id' => $genres[$i % 2]->id,
         ]);
     }
-    for ($i = 0; $i < 10; $i++) {
+    $accounts = getenv('PERF_CAPACITY') ? 50 : 10;
+    for ($i = 0; $i < $accounts; $i++) {
         $users[$i]->topicFollowings()->attach($topics[$i]->id);
         $users[$i]->genres()->attach($genres[$i % 2]->id);
     }
