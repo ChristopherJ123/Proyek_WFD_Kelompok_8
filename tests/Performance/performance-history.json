@@ -1,0 +1,49 @@
+[
+  {
+    "chapter": 6,
+    "ids": "PERF-01–03",
+    "title": "Smoke dan baseline",
+    "finding": "Satu proses PHP, 1 VU. Semua 285 cek lulus. p95 tertinggi untuk login dan dashboard mencapai 1.391,5 ms.",
+    "runs": [
+      "c745269ec67b4cde8e32ae1a03f7c137"
+    ]
+  },
+  {
+    "chapter": 6,
+    "ids": "PERF-01–03",
+    "title": "Pengukuran ulang",
+    "finding": "Empat worker, 1 VU. Delapan dari sembilan pengukuran lulus. p95 login putaran pertama mencapai 1.901 ms, di atas target 1.500 ms.",
+    "runs": [
+      "153e96eac77843cb943599b33f2a7917"
+    ]
+  },
+  {
+    "chapter": 7,
+    "ids": "PERF-04–08",
+    "title": "Beban dan volume",
+    "finding": "Sebelum ANALYZE TABLE, data sedang melampaui ambang dan smoke data besar mengalami timeout. Setelah pembaruan statistik, seluruh 72 kombinasi lulus dengan 1.529 permintaan baca. p95 tertinggi 859 ms.",
+    "runs": [
+      "d755307cb390472985cee9c42d21a008",
+      "962efe1a107545db8aa9336dcd538577",
+      "00e40df598fd4bb7bec33d36b45f1fbd"
+    ]
+  },
+  {
+    "chapter": 7,
+    "ids": "PERF-09–13",
+    "title": "Transaksi serentak",
+    "finding": "Lima skenario lulus pada 1, 5 dan 10 VU. Seluruh 432 cek respons dan 20 pemeriksaan konsistensi MySQL lulus.",
+    "runs": [
+      "6660a516b2854d78a99a550dbfc78a62"
+    ]
+  },
+  {
+    "chapter": 7,
+    "ids": "PERF-14–17",
+    "title": "Kapasitas dan pemulihan",
+    "finding": "Beban campuran 5 VU lulus. Stress gagal mulai tahap 20 VU dan lonjakan 50 VU gagal karena latensi. Pemulihan terkonfirmasi setelah 45 detik. Seluruh 1.779 cek respons lulus.",
+    "runs": [
+      "e6fda1784dae4474a519d2fd65445da0"
+    ]
+  }
+]

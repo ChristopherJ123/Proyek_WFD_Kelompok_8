@@ -5,7 +5,7 @@ import { Trend, Rate, Gauge } from 'k6/metrics';
 
 const base = 'http://127.0.0.1:8792';
 const smoke = __ENV.MODE === 'smoke';
-const phases = JSON.parse(open('./capacity.json'));
+const phases = JSON.parse(open(__ENV.MODE === 'endurance' ? './endurance.json' : './capacity.json'));
 const stages = phases.flatMap(([, target, seconds]) => [
     { duration: '0s', target }, { duration: seconds + 's', target },
 ]);

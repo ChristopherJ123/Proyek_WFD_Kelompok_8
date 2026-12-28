@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–19 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–20 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
 
-[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -13,11 +13,11 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
-**Kinerja HTTP dihitung terpisah.** Ada 264 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 17 skenario k6. Pada [uji kapasitas](reports/performance/capacity.html), beban normal dan pemulihan lulus. Stress dan lonjakan gagal karena latensi. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada empat worker, [baseline](reports/performance/baseline-workers.html) memenuhi ambang pada 8 dari 9 pengukuran. [Uji beban dengan statistik tabel yang diperbarui](reports/performance/comparison.html) lulus untuk 72 dari 72 kombinasi. Lihat [hasil awal sebelum pembaruan statistik](#pengaruh-persiapan-data) untuk kegagalan yang juga perlu dijelaskan saat demo.
+**Kinerja HTTP dihitung terpisah.** Ada 265 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 18 skenario k6. [Laporan akhir Bab 6 dan 7](reports/performance/final.html) merangkum hasil tiap kelompok. Pada empat worker, [baseline](reports/performance/baseline-workers.html) lulus pada 8 dari 9 pengukuran. Seluruh 72 kombinasi [beban dan volume](#pengaruh-persiapan-data) lulus setelah statistik tabel diperbarui. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada [uji kapasitas](#milestone-19), stress dan lonjakan gagal karena latensi.
 
 ## Alur demo
 
-Saran durasi sekitar 7 menit. Selesaikan [persiapan](#persiapan) sebelum presentasi dan buka laporan lokal di tiga tab. Jika waktu terbatas, jalankan satu contoh secara langsung dan gunakan laporan untuk contoh lainnya.
+Saran durasi sekitar 8 menit. Selesaikan [persiapan](#persiapan) sebelum presentasi dan buka laporan lokal di tiga tab. Jika waktu terbatas, jalankan satu contoh secara langsung dan gunakan laporan untuk contoh lainnya.
 
 | Waktu | Yang ditampilkan | Poin yang dijelaskan |
 |---|---|---|
@@ -26,6 +26,8 @@ Saran durasi sekitar 7 menit. Selesaikan [persiapan](#persiapan) sebelum present
 | 2 menit | [Skenario voting](tests/BDD/features/voting.feature) dan [langkah PHP](tests/BDD/VotingContext.php) | Ikuti satu contoh dari kondisi awal, permintaan HTTP, sampai pemeriksaan hasil di basis data. |
 | 2 menit | [Laporan Playwright](reports/playwright/html/index.html), cari `UI-NAV-08` | Putar rekaman atau buka tangkapan layar. Tunjukkan perubahan pilihan Date menjadi Best di halaman kedua. |
 | 1 menit | [Laporan cakupan](reports/combined/html/index.html) dan DEF-002 | Jelaskan bagaimana seluruh baris service bisa dijalankan walaupun hasil suatu keputusan masih salah. |
+
+Untuk demo Bab 6 dan 7, gunakan satu menit terakhir untuk membuka [laporan akhir](reports/performance/final.html). Bandingkan p95 awal dan akhir, lalu tunjukkan bagaimana permintaan yang berhasil tetap bisa terlalu lambat pada beban tinggi.
 
 Untuk contoh langsung, jalankan dari direktori utama proyek setelah instalasi.
 
@@ -41,7 +43,8 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
-| Performance Testing · Grafana k6 | 16–19 | [Baseline](tests/Performance/scenario.js), [uji beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), dan [kapasitas](tests/Performance/capacity.js) | 17 |
+| Bab 6 · Performance Testing Fundamentals | 16 | [Smoke dan baseline](tests/Performance/scenario.js) | 3 |
+| Bab 7 · Advanced Performance Testing | 17–20 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js) dan [ketahanan](tests/Performance/endurance.json) | 15 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -173,6 +176,10 @@ Buka [spesifikasi pesan dan notifikasi](tests/UI/specs/messaging.spec.ts) bersam
 3. **UI-NOTIF-02 — Membaca notifikasi.** Masuk sebagai `listener`, buka Notifications, lalu klik Open message pada pesan Meeting tomorrow. Pastikan percakapan dengan `writer` terbuka. Kembali ke Notifications dan periksa bahwa pemberitahuan tadi sudah hilang.
 4. **UI-NOTIF-07 — Memeriksa identitas pemilih jawaban.** Bob memilih komentar Use soft pastels milik `artist` pada Art lesson 6. Masuk sebagai `artist` dan bandingkan nama yang tampil di notifikasi dengan akun yang memilih jawaban.
 
+## Bab 6 — Performance Testing Fundamentals
+
+Gunakan PERF-01–03 untuk membedakan **smoke** yang memeriksa apakah alur berfungsi dan **baseline** yang mengukur kinerja awal. Bandingkan jumlah permintaan, persentase kegagalan, dan p95 dengan target tiap alur. Milestone 17 mengulangi ketiga skenario ini pada empat worker sebagai pembanding.
+
 ## Milestone 16
 
 **Performance Testing dengan Grafana k6.** Buka [laporan HTML](reports/performance/index.html) berdampingan dengan [skrip k6](tests/Performance/scenario.js). Saat demo, tunjukkan perbedaan antara satu operasi pengguna dan satu permintaan HTTP.
@@ -217,6 +224,10 @@ Gunakan PowerShell 7.4 atau lebih baru dari direktori utama. Siapkan dependensi 
 [Seeder](tests/Performance/seed.php) menyiapkan 20 pengguna, 10 topik, 200 postingan, 500 komentar dan 1.000 suara. Server PHP satu proses dan MySQL lokal berhenti setelah pengujian. Data, kredensial sementara, dan log di `tests/Performance/.runtime/<id>/` hanya untuk mesin lokal. Jangan bagikan folder itu.
 
 Setiap eksekusi menyimpan JSON k6 per skenario dan putaran, `summary.json`, serta `index.html` di `reports/performance/<id>/`. [Pembuat laporan](tests/Performance/report.cjs) memperbarui tautan demo setelah eksekusi lengkap. Eksekusi smoke saja mempertahankan laporan lengkap terakhir. Git mengabaikan hasil lokal.
+
+## Bab 7 — Advanced Performance Testing
+
+PERF-04–18 menguji pengaruh ukuran data, jumlah pengguna serentak, dan lamanya beban. Saat demo, bandingkan [konsistensi transaksi](#milestone-18), [waktu pemulihan setelah lonjakan](#milestone-19), dan [kestabilan selama 15 menit](#milestone-20). Respons yang benar tetap dapat melewati batas waktu yang ditargetkan.
 
 ## Milestone 17
 
@@ -393,6 +404,48 @@ Gunakan prasyarat Milestone 17 dan PowerShell dari direktori utama. Batas pengam
 ```
 
 [Pembuat laporan](tests/Performance/capacity-report.cjs) mengolah sampel k6 dan catatan sumber daya menjadi HTML serta JSON di `reports/performance/<id>/`. Jika batas penilaian terlewati, perintah lengkap mengembalikan status gagal setelah laporan dibuat. Periksa hasil tiap tahap untuk membedakan kegagalan ambang dari kegagalan menjalankan tes.
+
+## Milestone 20
+
+**PERF-18 · Uji ketahanan.** Buka [laporan akhir](reports/performance/final.html) dan pilih rincian per menit. Tujuannya adalah memeriksa apakah waktu respons dan laju permintaan sukses tetap stabil saat pengguna terus membaca dan menulis data.
+
+### Rancangan dan kriteria kelulusan
+
+[Jadwal k6](tests/Performance/endurance.json) memakai campuran sembilan tindakan dari [PERF-14](#milestone-19). Lima pengguna virtual aktif mempertahankan sesi selama 16 menit 30 detik. Dua pengukuran acuan masing-masing 45 detik mengapit uji ketahanan 15 menit. Data yang ditulis tetap tersedia hingga pengukuran akhir. Acuan ini mengulang beban campuran 5 VU, sedangkan baseline PERF-01–03 mengukur alur terpisah pada 1 VU.
+
+1. Pada setiap acuan dan setiap interval lima menit, kelima pengguna harus aktif dan kesembilan tindakan harus terwakili. Semua cek respons harus lulus, kesalahan HTTP di bawah 1%, p95 baca di bawah 1.000 ms dan p95 tulis di bawah 1.500 ms. Target dasar juga berlaku untuk keseluruhan 15 menit.
+2. Bandingkan lima menit terakhir dengan lima menit pertama, lalu acuan akhir dengan acuan awal. Mengikuti toleransi pemulihan Milestone 19, p95 gabungan boleh naik maksimal 25% dan laju sukses boleh turun maksimal 20% pada kedua perbandingan.
+3. Gunakan sampel CPU, memori dan grafik per menit untuk menelusuri perubahan singkat. Angka per menit tidak menentukan kelulusan. Batas pengaman Milestone 19 tetap berlaku.
+
+### Hasil PERF-18
+
+**Lulus.** Selama 15 menit, seluruh 3.337 permintaan menghasilkan respons valid. p95 baca mencapai 507 ms dan p95 tulis 360 ms. Dengan kedua acuan, ada 3.673 cek yang lulus. k6 mencatat nol kegagalan HTTP dari 3.773 permintaan termasuk 100 permintaan persiapan sesi. Smoke terpisah lulus 20 dari 20 cek.
+
+| Interval | Permintaan | p95 baca / tulis (ms) | p95 gabungan (ms) | Sukses/detik | CPU rata-rata | Memori puncak (MiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Acuan awal | 170 | 535 / 316 | 523 | 3,78 | 8,70% | 221 |
+| Menit 1–5 | 1.100 | 553 / 394 | 533 | 3,67 | 8,61% | 221 |
+| Menit 6–10 | 1.122 | 485 / 349 | 475 | 3,74 | 8,11% | 194 |
+| Menit 11–15 | 1.115 | 482 / 356 | 475 | 3,72 | 8,16% | 194 |
+| Acuan akhir | 166 | 537 / 399 | 527 | 3,69 | 8,20% | 193 |
+
+Dari lima menit pertama ke lima menit terakhir, p95 gabungan turun 10,74% dan laju sukses naik 1,36%. Dari acuan awal ke acuan akhir, p95 naik 0,89% dan laju sukses turun 2,35%. Kedua perbandingan memenuhi target berdasarkan nilai sebelum pembulatan. [Hasil lengkap](reports/performance/b29d7937b3684ca29f396ffef7b6b8bd/index.html) menunjukkan beban stabil pada 5 VU di mesin lokal. Durasi ini belum cukup untuk menyimpulkan bahwa aplikasi bebas dari kebocoran memori atau stabil selama berjam-jam.
+
+### Menjalankan uji ketahanan
+
+Gunakan prasyarat Milestone 17. Dari PowerShell 7.4 atau lebih baru, jalankan perintah berikut. Pengujian penuh sudah mencakup smoke.
+
+```powershell
+./tests/Performance/run.ps1 -Endurance
+```
+
+Tambahkan `-SmokeOnly` jika hanya ingin memeriksa 20 tindakan awal. Runner menyiapkan lingkungan terisolasi, memperbarui statistik tabel, dan memeriksa empat worker. Login dan smoke dikecualikan dari pengukuran. Setelah pengukuran lengkap, runner menghasilkan laporan sebelum mengembalikan kode gagal jika ambang terlewati.
+
+[JSON gabungan](reports/performance/final.json) dan [HTML](reports/performance/final.html) memuat hasil PERF-18 terbaru serta [ringkasan historis PERF-01–17](tests/Performance/performance-history.json). Hanya PERF-18 yang dijalankan oleh perintah di atas. Tautan laporan lama ditampilkan jika berkas tersedia secara lokal. Untuk membuat ulang laporan dari data tersimpan, ganti `ID_EKSEKUSI` dengan nama direktori hasil.
+
+```powershell
+node tests/Performance/endurance-report.cjs reports/performance/ID_EKSEKUSI
+```
 
 ## Temuan
 

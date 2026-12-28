@@ -21,10 +21,11 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 13 | Bab 11 | [15 tes interaksi](tests/UI/specs/interactions.spec.ts) untuk komentar, voting, keanggotaan topik dan jawaban diterima |
 | 14 | Bab 11 | [15 tes pelaporan dan pengelolaan akses](tests/UI/specs/moderation.spec.ts) untuk laporan, moderasi topik, dan peran admin |
 | 15 | Bab 11 | [15 tes komunikasi](tests/UI/specs/messaging.spec.ts) untuk pesan langsung dan notifikasi |
-| 16 | Performance Testing | [Grafana k6](tests/Performance/scenario.js), lingkungan Laravel dan MySQL terisolasi, tiga skenario smoke dan baseline |
-| 17 | Performance Testing | [Uji beban dan volume](tests/Performance/load.js) untuk Home, Popular, Explore, pencarian, dan detail diskusi. Lima skenario unik dengan delapan variasi. |
-| 18 | Performance Testing | [Transaksi serentak](tests/Performance/transactions.js) dan [verifikasi MySQL](tests/Performance/verify.php) untuk PERF-09–13 |
-| 19 | Performance Testing | [Beban campuran, stress, lonjakan, dan pemulihan](tests/Performance/capacity.js) untuk PERF-14–17 |
+| 16 | Bab 6 | [Grafana k6](tests/Performance/scenario.js), lingkungan Laravel dan MySQL terisolasi, tiga skenario smoke dan baseline |
+| 17 | Bab 6 dan 7 | [Uji beban dan volume](tests/Performance/load.js) untuk Home, Popular, Explore, pencarian, dan detail diskusi. Lima skenario unik dengan delapan variasi. |
+| 18 | Bab 7 | [Transaksi serentak](tests/Performance/transactions.js) dan [verifikasi MySQL](tests/Performance/verify.php) untuk PERF-09–13 |
+| 19 | Bab 7 | [Beban campuran, stress, lonjakan, dan pemulihan](tests/Performance/capacity.js) untuk PERF-14–17 |
+| 20 | Bab 7 | [Uji ketahanan PERF-18](tests/Performance/endurance.json) dan [laporan akhir PERF-01–18](reports/performance/final.html) |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -95,20 +96,12 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - Eksekusi `e6fda1784dae4474a519d2fd65445da0` menghasilkan [laporan kapasitas](reports/performance/capacity.html) dan [rincian tiap tahap](STQA.md#milestone-19). Semua 1.779 cek lulus tanpa kesalahan HTTP. Total kini 264 kasus dan skenario unik, termasuk 17 skenario k6.
 - PERF-14 dan PERF-17 lulus. PERF-15 gagal pertama kali pada 20 VU dengan p95 baca 2.841 ms. PERF-16 gagal pada 50 VU dengan p95 baca 4.868 ms dan tulis 3.653 ms. Pemulihan terkonfirmasi 45 detik setelah kembali ke 5 VU.
 
-## Rencana Milestone 20
+## Catatan Milestone 20
 
-Gunakan 5 VU sebagai beban awal uji ketahanan agar hasilnya dapat dibandingkan dengan PERF-14.
+**PERF-18 lulus.** Eksekusi `b29d7937b3684ca29f396ffef7b6b8bd` menghasilkan [3.337 respons valid selama 15 menit](reports/performance/b29d7937b3684ca29f396ffef7b6b8bd/summary.json) dengan p95 baca 507 ms dan tulis 360 ms. Seluruh 3.673 cek termasuk kedua acuan lulus. Dari lima menit pertama ke lima menit terakhir, p95 gabungan turun 10,74% dan laju sukses naik 1,36%. Pada acuan akhir, p95 naik 0,89% dan laju sukses turun 2,35% dibanding acuan awal. Total kini 265 kasus unik, terdiri dari 247 tes fungsional dan 18 skenario k6.
 
-Profil beban dan ambang berikut masih berupa usulan. Playwright tetap memeriksa antarmuka di browser, sedangkan [Grafana k6](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/) mengukur permintaan HTTP.
+**Bab 6 — Performance Testing Fundamentals** mencakup smoke dan baseline PERF-01–03 pada Milestone 16 serta pengulangan baseline di Milestone 17. **Bab 7 — Advanced Performance Testing** mencakup PERF-04–18 pada Milestone 17–20. Pengukuran ulang tidak menambah jumlah skenario unik.
 
-| Milestone | Jenis pengujian | Skenario dan hasil yang dicari |
-|---|---|---|
-| 20 | Ketahanan dan laporan | PERF-18 jalankan beban stabil selama 15–30 menit. Bandingkan awal dan akhir, ulangi pengukuran acuan, lalu ekspor [laporan HTML](https://grafana.com/docs/k6/latest/results-output/web-dashboard/) dan ringkasan JSON. |
-
-### Ketentuan yang diusulkan
-
-- Pisahkan skrip di `tests/Performance/`, hasil di `reports/performance/`, serta server dan basis data MySQL khusus pengujian. Gunakan beberapa worker PHP untuk uji serentak. [Server bawaan PHP pada Windows](https://www.php.net/manual/en/features.commandline.webserver.php) hanya cocok untuk pemeriksaan awal satu pengguna.
-- Pertahankan 21 postingan Playwright. Buat data performa terpisah yang dapat diulang, misalnya 200 dan 2.000 postingan. Pulihkan kondisi awal sebelum setiap pengulangan, termasuk pesan dan notifikasi yang belum dibaca.
-- Mulai dengan 1 VU, lalu 5 dan 10 VU dengan jeda antartindakan. Kalibrasikan beban berikutnya berdasarkan hasil, kapasitas mesin dan batas yang disepakati. Catat spesifikasi, jumlah worker, volume data, konfigurasi cache, dan versi aplikasi. Matikan debug dan Xdebug pada server uji.
-- Untuk beban normal, usulkan p95 per operasi baca di bawah 1 detik, operasi tulis di bawah 1,5 detik, dan kegagalan HTTP tak terduga di bawah 1%. [Ambang k6](https://grafana.com/docs/k6/latest/using-k6/thresholds/) perlu dikalibrasi sebelum penilaian. Verifikasi hasil bisnis secara terpisah. Jangan hitung halaman login sebagai dashboard yang berhasil.
-- Pisahkan waktu autentikasi dari beban rutin. Gunakan akun dan sesi terisolasi, token CSRF yang sesuai, serta pemeriksaan tujuan pengalihan. Catat defect fungsional secara terpisah dari penurunan performa. Hentikan peningkatan beban jika muncul kesalahan berkelanjutan atau sumber daya mendekati batas aman.
+- PERF-18 menggunakan [jadwal ketahanan](tests/Performance/endurance.json) dan beban campuran PERF-14. Pertahankan 5 VU, jeda satu detik, empat worker PHP, dan data sedang dengan statistik MySQL yang diperbarui. Dua acuan 45 detik mengapit tiga interval lima menit tanpa reset data.
+- [Panduan demo](STQA.md#milestone-20) menjelaskan ambang dan cara menjalankan ulang. [Laporan akhir](reports/performance/final.html) dan [JSON gabungan](reports/performance/final.json) menggabungkan hasil PERF-18 dengan [ringkasan historis](tests/Performance/performance-history.json). Perbarui ringkasan beserta ID eksekusi jika pengukuran historis diganti.
+- Simpan direktori tiap eksekusi untuk reproduksi. [Pengolah metrik](tests/Performance/mixed-metrics.cjs) dipakai bersama Milestone 19. [Pembuat laporan](tests/Performance/endurance-report.cjs) menolak data yang tidak lengkap dan mengembalikan kode keluar 1 jika ambang gagal.
