@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–17 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 10 pengguna virtual.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–18 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 10 pengguna virtual.
 
-[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Uji beban dan volume](#milestone-17) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -13,7 +13,7 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
-**Kinerja HTTP dihitung terpisah.** Ada 255 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 8 skenario k6. Pada empat worker, [baseline](reports/performance/baseline-workers.html) memenuhi ambang pada 8 dari 9 pengukuran. [Uji beban dengan statistik tabel yang diperbarui](reports/performance/comparison.html) lulus untuk 72 dari 72 kombinasi. Lihat [hasil awal sebelum pembaruan statistik](#pengaruh-persiapan-data) untuk kegagalan yang juga perlu dijelaskan saat demo.
+**Kinerja HTTP dihitung terpisah.** Ada 260 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 13 skenario k6. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada empat worker, [baseline](reports/performance/baseline-workers.html) memenuhi ambang pada 8 dari 9 pengukuran. [Uji beban dengan statistik tabel yang diperbarui](reports/performance/comparison.html) lulus untuk 72 dari 72 kombinasi. Lihat [hasil awal sebelum pembaruan statistik](#pengaruh-persiapan-data) untuk kegagalan yang juga perlu dijelaskan saat demo.
 
 ## Alur demo
 
@@ -41,7 +41,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
-| Performance Testing · Grafana k6 | 16–17 | [Baseline](tests/Performance/scenario.js) dan [uji beban serta volume](tests/Performance/load.js) | 8 |
+| Performance Testing · Grafana k6 | 16–18 | [Baseline](tests/Performance/scenario.js), [uji beban dan volume](tests/Performance/load.js), serta [transaksi](tests/Performance/transactions.js) | 13 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -295,6 +295,49 @@ node tests/Performance/compare.cjs ID_KECIL ID_SEDANG ID_BESAR
 ```
 
 [Pembuat laporan](tests/Performance/load-report.cjs) menyimpan hasil tiap tahap di direktori eksekusi. Jika hanya ambang latensi yang terlewati, runner menyelesaikan tahap lain dan membuat laporan sebelum mengembalikan status gagal. Jika isi respons salah, hentikan evaluasi performa dan periksa JSON tahap tersebut. Hilangkan `-RefreshStats` untuk mengulang kondisi awal dengan pengaturan statistik bawaan. [Tabel perbandingan](reports/performance/comparison.html) memerlukan tiga eksekusi lengkap dengan metode persiapan yang sama.
+
+## Milestone 18
+
+**Transaksi dan konsistensi MySQL.** Buka [laporan transaksi](reports/performance/transactions.html) dan [skenario k6](tests/Performance/transactions.js) berdampingan. Tabel pertama menunjukkan waktu respons. Tabel kedua membandingkan baris aktual dengan baris yang diharapkan. Klik judul kolom untuk melihat bukti JSON.
+
+Setiap tahap memakai 1, 5, atau 10 pengguna virtual (VU) dan empat worker PHP. Tiap VU menjalankan tiga putaran berisi sembilan permintaan per putaran. Setiap pasangan pengirim dan penerima memiliki akun dan sesi Laravel terpisah. Login serta pengambilan token CSRF dilakukan saat persiapan. Antarputaran ada jeda satu detik. Pada setiap putaran, pengguna dalam tahap yang sama memberi suara dan berkomentar pada postingan yang sama.
+
+| Skenario | Tindakan | Bukti yang diperiksa |
+|---|---|---|
+| PERF-09 · Vote | Beri upvote lalu ubah menjadi downvote. | Respons JSON menunjukkan perubahan. Setiap pasangan pengguna dan postingan hanya menyimpan satu downvote. |
+| PERF-10 · Follow | Ikuti, tinggalkan, lalu ikuti kembali topik selama tiga putaran. | Status JSON berturut-turut benar, salah, benar. Setiap pengguna memiliki satu relasi akhir. |
+| PERF-11 · Komentar | Tulis komentar dengan penanda tahap, pengguna, dan putaran. | Pengalihan menuju komentar baru. Penulis, postingan, isi, dan status komentar utama sesuai. |
+| PERF-12 · Pesan | Kirim pesan dan buka percakapan dari sesi penerima. | Pesan baru muncul dan ditandai dibaca. Pesan kontrol dari pengirim lain tetap belum dibaca. |
+| PERF-13 · Notifikasi | Buka daftar, pilih notifikasi upvote, lalu periksa daftar lagi. | Tujuan pengalihan sesuai postingan. Notifikasi yang dibuka hilang dan penanda baca berubah hanya untuk target yang diharapkan. |
+
+[Seeder](tests/Performance/transactions-seed.php) memisahkan akun dan target setiap tahap di satu basis data baru. [Pemeriksa MySQL](tests/Performance/verify.php) membandingkan seluruh kombinasi nilai kolom yang relevan beserta frekuensinya sebelum tes dan setelah setiap tahap. Angka pada laporan bersifat kumulatif. Baris kurang, berlebih, ganda, atau salah sasaran menyebabkan pemeriksaan gagal walaupun jumlah totalnya sama.
+
+### Hasil transaksi dan konsistensi
+
+Kelima skenario lulus pada ketiga tahap. Dari 432 permintaan terukur (27, 135, dan 270), seluruh pemeriksaan respons lulus dan tidak ada kesalahan HTTP. Tabel menunjukkan p95 dalam milidetik untuk setiap kelompok permintaan. Jika ada dua angka, urutannya mengikuti nama operasi.
+
+| ID | Operasi | 1 VU | 5 VU | 10 VU |
+|---|---|---:|---:|---:|
+| PERF-09 | Beri dan ubah suara | 204 | 410 | 583 |
+| PERF-10 | Ikuti atau tinggalkan topik | 209 | 320 | 567 |
+| PERF-11 | Tambah komentar | 228 | 345 | 580 |
+| PERF-12 | Kirim / baca pesan | 212 / 217 | 370 / 340 | 583 / 602 |
+| PERF-13 | Daftar / tandai dibaca | 228 / 229 | 328 / 272 | 621 / 622 |
+
+**Demo konsistensi.** Buka [bukti MySQL tahap terakhir](reports/performance/6660a516b2854d78a99a550dbfc78a62/db-10.json). Ada 16 pasangan akun dari tiga tahap (1 + 5 + 10). Setiap pasangan menyelesaikan tiga putaran, sehingga ada 48 downvote, 16 relasi follow, dan 48 komentar. Dari 64 pesan, 48 pesan transaksi telah dibaca dan 16 pesan kontrol tetap belum dibaca. Hal yang sama berlaku untuk 64 upvote pemicu notifikasi. Semua 20 pemeriksaan basis data lulus, yaitu lima kelompok pada empat titik pemeriksaan. Sampel per kelompok hanya 3–6 permintaan pada 1 VU sehingga p95 tahap itu bersifat indikatif.
+
+### Menjalankan transaksi
+
+Gunakan lingkungan empat worker Milestone 17. Jalankan dari direktori utama di PowerShell.
+
+```powershell
+# Demo singkat seluruh skenario pada 1 VU
+./tests/Performance/run.ps1 -Transactions -SmokeOnly
+# Eksekusi lengkap pada 1, 5, dan 10 VU
+./tests/Performance/run.ps1 -Transactions
+```
+
+[Runner transaksi](tests/Performance/transactions.ps1) memeriksa p95 per kelompok permintaan, dengan target di bawah 1.500 ms untuk tulis dan 1.000 ms untuk baca. Membuka tautan notifikasi mengubah status baca sehingga masuk kelompok tulis. Tingkat kesalahan HTTP harus di bawah 1%, seluruh pemeriksaan respons harus lulus, dan isi MySQL harus cocok. Pengukuran ini tidak menentukan kapasitas maksimum atau perilaku dua permintaan bersamaan dari akun yang sama.
 
 ## Temuan
 

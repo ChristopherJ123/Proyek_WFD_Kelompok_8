@@ -2,6 +2,7 @@
 param(
     [switch]$SmokeOnly,
     [switch]$MultiWorker,
+    [switch]$Transactions,
     [ValidateSet('small','medium','large')][string]$Volume,
     [switch]$RefreshStats,
     [string]$Nginx = 'C:/laragon/bin/nginx/nginx-1.22.0/nginx.exe',
@@ -18,6 +19,12 @@ $admin = [guid]::NewGuid().ToString('N')
 $php = (Get-Command php).Source
 $envs = @{ PERF_RUN = $id; XDEBUG_MODE = 'off' }
 $envs.PERF_VOLUME = ''
+$envs.PERF_TRANSACTIONS = ''
+if ($Transactions) {
+    if ($Volume -or $RefreshStats) { throw 'Transactions use their own dataset' }
+    $MultiWorker = $true
+    $envs.PERF_TRANSACTIONS = '1'
+}
 $mysql = $server = $null
 $workers = @()
 $ports = @(8792,33816)
@@ -69,7 +76,8 @@ try {
     }
     if ($i -eq 40) { throw 'MySQL startup failed' }
     $setup = Start-Process $php -ArgumentList 'tests/Performance/server.php' -Environment $envs -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput "$work/setup.log" -RedirectStandardError "$work/setup.err"
-    if ($setup.ExitCode -or !(Test-Path "$work/post")) { throw "Check $work/setup.log and setup.err" }
+    $fixture = if ($Transactions) { 'plan.json' } else { 'post' }
+    if ($setup.ExitCode -or !(Test-Path "$work/$fixture")) { throw "Check $work/setup.log and setup.err" }
     if ($Volume -and $RefreshStats) {
         # Only the isolated schema verified by server.php, after the seed transaction commits.
         & "$MysqlBin/mysql.exe" @client --batch why_perf -e 'ANALYZE TABLE users,topics,posts,post_comments,user_votes,user_topic_following,user_genres' > "$reports/statistics.tsv"
@@ -96,6 +104,10 @@ try {
     }
     Start-Sleep -Seconds 1
     if ($server.HasExited) { throw "Check $work/php.log" }
+    if ($Transactions) {
+        & "$PSScriptRoot/transactions.ps1" -K6 $K6 -RunId $id -SmokeOnly:$SmokeOnly
+        return
+    }
     $post = Get-Content "$work/post"
     if ($Volume) {
         & "$PSScriptRoot/load.ps1" -K6 $K6 -RunId $id -Volume $Volume -SmokeOnly:$SmokeOnly

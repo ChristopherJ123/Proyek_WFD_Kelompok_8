@@ -50,10 +50,16 @@ if (PHP_SAPI === 'cli') {
     if ($actual->db !== 'why_perf' || realpath($actual->path) !== realpath($runtime.'/data')) {
         throw new RuntimeException('Refusing to migrate an external database');
     }
+    if (($argv[1] ?? '') === 'verify') {
+        require __DIR__.'/verify.php';
+        exit;
+    }
     if ($kernel->call('migrate', ['--force' => true]) !== 0) {
         throw new RuntimeException($kernel->output());
     }
-    if (getenv('PERF_VOLUME')) {
+    if (getenv('PERF_TRANSACTIONS')) {
+        require __DIR__.'/transactions-seed.php';
+    } elseif (getenv('PERF_VOLUME')) {
         require __DIR__.'/volume.php';
     } else {
         require __DIR__.'/seed.php';
