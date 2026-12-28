@@ -1,0 +1,117 @@
+name: STQA CI
+
+on:
+  push:
+    branches: [stqa-1]
+  pull_request:
+    branches: [stqa-1]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: STQA / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: pest-coverage
+            output: reports/combined
+          - suite: pest-regression
+            output: reports/pest
+          - suite: behat
+            output: reports/bdd
+          - suite: playwright
+            output: reports/playwright
+          - suite: frontend
+            output: public/build
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      DB_URL: ''
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, xml, curl, zip, pdo_sqlite, gd
+          coverage: ${{ matrix.suite == 'pest-coverage' && 'xdebug' || 'none' }}
+          tools: composer:v2
+
+      - name: Siapkan Laravel
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          mkdir -p reports/combined reports/pest
+
+      - if: matrix.suite == 'frontend' || matrix.suite == 'playwright'
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22.18.0'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/UI/package-lock.json
+
+      - name: Pasang dependensi Vite
+        if: matrix.suite == 'frontend' || matrix.suite == 'playwright'
+        run: npm ci
+
+      - name: Siapkan Chromium
+        if: matrix.suite == 'playwright'
+        working-directory: tests/UI
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium --only-shell
+
+      - name: Pest unit service dan cakupan Xdebug
+        if: matrix.suite == 'pest-coverage'
+        env:
+          XDEBUG_MODE: coverage
+        run: |
+          php vendor/bin/pest --configuration tests/coverage-services.xml tests/Unit/Services \
+            --colors=never --fail-on-empty-test-suite --fail-on-warning \
+            --coverage-html reports/combined/html --coverage-clover reports/combined/clover.xml \
+            --log-junit reports/combined/junit.xml
+
+      - name: Pest isolasi dan regresi HTTP
+        if: matrix.suite == 'pest-regression'
+        run: |
+          php vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles \
+            tests/Feature/Patching tests/Feature/Characterization --colors=never \
+            --fail-on-empty-test-suite --log-junit reports/pest/junit.xml
+
+      - name: Behat dan laporan BDD
+        if: matrix.suite == 'behat'
+        run: php tests/BDD/report.php
+
+      - name: Playwright Chromium
+        if: matrix.suite == 'playwright'
+        run: npm --prefix tests/UI test
+
+      - name: Build frontend dan periksa manifest
+        if: matrix.suite == 'frontend'
+        run: |
+          npm run build
+          node -e "const m=require('./public/build/manifest.json'); for (const key of ['resources/css/app.css','resources/js/app.js']) require('node:fs').accessSync('public/build/'+m[key].file)"
+
+      - name: Ringkasan hasil aktual
+        if: always() && matrix.suite != 'frontend'
+        run: python3 tests/CI/summarize.py "${{ matrix.output }}"
+
+      - name: Simpan bukti eksekusi
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.suite }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ matrix.output }}
+          retention-days: 14
+          if-no-files-found: error

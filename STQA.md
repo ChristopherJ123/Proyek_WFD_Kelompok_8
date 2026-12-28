@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–24 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual dan pemeriksaan kualitas kode.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–25 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual pemeriksaan kualitas kode dan integrasi berkelanjutan.
 
-[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [CI Bab 10](#milestone-25) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -130,6 +130,7 @@ Pada [laporan Playwright](reports/playwright/html/index.html), cari ID kasus dan
 | Bab 6 · Performance Testing Fundamentals | 16 dan 21 | [Smoke dan baseline](tests/Performance/scenario.js), [Little’s Law](tests/Performance/little.json) | 6 |
 | Bab 7 · Advanced Performance Testing | 17–20 dan 22 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js), [ketahanan](tests/Performance/endurance.json) dan [distribusi beban](tests/Performance/scaling.json) | 19 |
 | Bab 9 · DevOps Fundamentals | 23–24 | [Lint lokal](tests/CI/lint.cjs) dan [GitHub Actions](.github/workflows/lint.yml) | Terpisah |
+| Bab 10 · Continuous Integration | 25 | [STQA CI](.github/workflows/ci.yml) dan [ringkasan JUnit](tests/CI/summarize.py) | Menjalankan ulang 247 tes |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -809,6 +810,33 @@ npm --prefix tests/CI run lint
 ```
 
 **Hasil lokal** sebanyak empat PASS dan tiga FAIL. actionlint lulus untuk satu workflow. Pint masih melaporkan 108 berkas dan ESLint menemukan satu pesan JavaScript serta satu TypeScript. Kode keluar 1 sesuai dengan temuan tersebut. Jika muncul ERROR atau laporan tidak terbentuk, periksa log instalasi dan alat sebelum menyimpulkan penyebab kegagalan. Pengulangan lint tidak menambah jumlah 272 kasus STQA.
+
+## Milestone 25
+
+### Bab 10 — Continuous Integration
+
+Continuous Integration (CI) memeriksa perubahan secara otomatis agar tim mendapat umpan balik saat mengintegrasikan kode. [STQA CI](.github/workflows/ci.yml) berjalan untuk push ke `stqa-1` dan pull request yang menargetkan `stqa-1`. [STQA Lint](.github/workflows/lint.yml) tetap berjalan secara terpisah. Belum ada rilis atau deployment otomatis.
+
+**Cara kerja.** GitHub Actions membuat lima job melalui matrix dengan `fail-fast: false`. Setiap job menggunakan runner Ubuntu 24.04 terpisah dan izin baca isi repository. Kegagalan satu kelompok tidak membatalkan kelompok lain. PHP 8.4 dan Composer menyiapkan Laravel. Node.js 22.18.0 digunakan untuk Playwright dan Vite. Pest dan Behat memakai SQLite di memori. Playwright menjalankan Chromium dengan satu worker dan database SQLite khusus di direktori runtime uji.
+
+| Job | Cakupan dan acuan sebelum CI | Bukti di artifact |
+|---|---|---|
+| `pest-coverage` | 63 tes unit service, 62 lulus. DEF-002 gagal. Xdebug mengukur 97/97 baris pada delapan service. | `junit.xml`, `clover.xml`, `html/index.html` |
+| `pest-regression` | 42 tes isolasi dan 24 tes HTTP. Dari 66 tes, 64 lulus. DEF-001 dan DEF-002 gagal pada tes HTTP. | `junit.xml` |
+| `behat` | 37 skenario, 35 lulus. Dua skenario gagal pada DEF-001 dan DEF-002. | `index.html`, `results.json`, `execution.txt`, direktori `junit/` |
+| `playwright` | 81 tes, 77 lulus. Cari UI-NAV-08, UI-POST-03, UI-DM-08 dan UI-NOTIF-07. | HTML, JUnit, JSON dan bukti kegagalan di `test-results/` |
+| `frontend` | Vite menjalankan `npm run build`. Job memeriksa keberadaan hasil build CSS dan JavaScript yang dirujuk manifest. | `manifest.json` dan aset hasil build |
+
+Tes unit service hanya dijalankan dalam job cakupan. Kedua job Pest mencakup 129 tes unik. Build frontend dihitung sebagai pemeriksaan terpisah. Pengulangan melalui CI tidak menambah total 247 tes fungsional dan 25 skenario kinerja. k6 tetap dijalankan pada lingkungan performa tersendiri.
+
+### Demo pipeline
+
+1. Buka [daftar eksekusi STQA CI](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/ci.yml). Pilih commit di `stqa-1`, lalu tunjukkan lima job dan statusnya.
+2. Buka ringkasan hasil setiap job tes. [Pembaca JUnit](tests/CI/summarize.py) menghitung kasus, kegagalan, dan tes yang dilewati dari XML aktual. Untuk `pest-coverage`, jumlah baris yang tercakup berasal dari Clover. Bandingkan dengan acuan pada tabel sebelum menyimpulkan penyebab kegagalan.
+3. Di bagian **Artifacts**, unduh ZIP bernama `<job>-<SHA>-<percobaan>`. Ekstrak sebelum membuka HTML. Kondisi `always()` menjalankan langkah ringkasan dan unggah setelah tes gagal. Masa simpan yang diminta 14 hari. Jika instalasi atau runner gagal sebelum menghasilkan berkas, periksa langkah pertama yang gagal.
+4. Tunjukkan contoh DEF-002 pada laporan unit, HTTP dan Behat. Satu masalah dapat terlihat pada tiga tingkat pengujian. Hasil merah tetap dipertahankan. CI ini belum mengelompokkan kegagalan lama dan regresi baru secara otomatis. Periksa nama kasus, dataset dan assertion terhadap [tabel temuan](#temuan).
+
+Untuk reproduksi lokal, gunakan [isolasi SQLite](#isolasi-basis-data-untuk-pest-dan-behat) dan [perintah pengujian](#perintah-pengujian). Untuk memeriksa build, jalankan `npm ci` lalu `npm run build` dari direktori utama. Workflow menggunakan pemicu GitHub. Perintah lokal tidak mengunggah artifact ke GitHub.
 
 ## Temuan
 

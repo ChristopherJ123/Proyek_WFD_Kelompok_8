@@ -30,6 +30,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 22 | Bab 7 | [Distribusi lokal PERF-22–25](tests/Performance/scaling.json) dan [laporan akhir 25 skenario](reports/performance/final.html) |
 | 23 | Bab 9 | [DevOps Fundamentals dan linting lokal](STQA.md#milestone-23) dengan [laporan HTML](reports/lint/index.html) dan [JSON](reports/lint/summary.json) |
 | 24 | Bab 9 | [GitHub Actions](.github/workflows/lint.yml) untuk lint otomatis pada `stqa-1` dan unggahan artifact |
+| 25 | Bab 10 | [Continuous Integration](.github/workflows/ci.yml) untuk Pest, cakupan Xdebug, Behat, Playwright dan build Vite |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -143,3 +144,10 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - [STQA Lint](.github/workflows/lint.yml) memeriksa push ke `stqa-1` dan pull request dengan tujuan `stqa-1`. Nama branch ditulis eksplisit tanpa wildcard. Tidak ada perubahan default branch, aturan proteksi atau deployment.
 - [Panduan demo](STQA.md#milestone-24) menjelaskan runner Ubuntu, dependensi, cara memeriksa log dan mengunduh laporan. Langkah unggah menyimpan `index.html` dan `summary.json` selama 14 hari setelah lint dijalankan, termasuk ketika ada temuan. Status gagal tidak disembunyikan.
 - Verifikasi lokal menghasilkan empat PASS dan tiga FAIL. actionlint 1.7.9 memvalidasi satu workflow. Pint tetap menemukan 108 berkas dan kedua kelompok ESLint masing-masing menghasilkan satu pesan. Tidak ada perbaikan otomatis. Jumlah pengujian tetap 272.
+
+## Catatan Milestone 25
+
+- [STQA CI](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/ci.yml) berjalan pada push ke `stqa-1` dan PR menuju branch tersebut. Workflow lint Milestone 24 tetap terpisah. Lihat [panduan demo](STQA.md#milestone-25).
+- Lima job independen memisahkan 63 unit service dengan Xdebug, 66 tes Pest lainnya, 37 skenario Behat, 81 tes Chromium dan build frontend. Acuan sebelum CI adalah 238 lulus dan 9 gagal pada 6 defect. Build dan cakupan tidak dihitung sebagai kasus tambahan.
+- [Ringkasan](tests/CI/summarize.py) mengambil hasil aktual dari JUnit dan Clover. Laporan dan aset diunggah selama 14 hari, termasuk bukti tes yang gagal. Cocokkan hasil dengan commit dan nomor percobaan. Kegagalan alat, kasus hilang atau perubahan assertion perlu ditinjau tersendiri.
+- Status gagal tetap diteruskan ke GitHub Actions. Evaluasi otomatis terhadap daftar defect direncanakan untuk Milestone 26. Milestone 25 tidak mengubah aplikasi, assertion, atau konfigurasi deployment.
