@@ -2,7 +2,7 @@
 
 WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–22 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
 
-[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -27,7 +27,7 @@ Saran durasi sekitar 8 menit. Selesaikan [persiapan](#persiapan) sebelum present
 | 2 menit | [Laporan Playwright](reports/playwright/html/index.html), cari `UI-NAV-08` | Putar rekaman atau buka tangkapan layar. Tunjukkan perubahan pilihan Date menjadi Best di halaman kedua. |
 | 1 menit | [Laporan cakupan](reports/combined/html/index.html) dan DEF-002 | Jelaskan bagaimana seluruh baris service bisa dijalankan walaupun hasil suatu keputusan masih salah. |
 
-Untuk demo Bab 6 dan 7, gunakan satu menit terakhir untuk membuka [laporan akhir](reports/performance/final.html). Bandingkan p95 awal dan akhir, lalu tunjukkan bagaimana permintaan yang berhasil tetap bisa terlalu lambat pada beban tinggi.
+Untuk satu menit terakhir, buka [laporan akhir](reports/performance/final.html). Tunjukkan bahwa semua respons PERF-25 valid meskipun p95 baca mencapai 5,2 detik. Jika fokus presentasi adalah performance testing, gunakan [alur khusus Bab 6 dan 7](#demo-bab-6-dan-7).
 
 Untuk contoh langsung, jalankan dari direktori utama proyek setelah instalasi.
 
@@ -175,6 +175,71 @@ Buka [spesifikasi pesan dan notifikasi](tests/UI/specs/messaging.spec.ts) bersam
 2. **UI-DM-07 dan UI-DM-08 — Membuka riwayat.** Masuk sebagai `inbox`. Tiga pesan menghasilkan dua kontak unik, dengan `writer` di urutan pertama. Klik nama tersebut untuk memeriksa apakah aplikasi membuka kembali percakapan yang benar.
 3. **UI-NOTIF-02 — Membaca notifikasi.** Masuk sebagai `listener`, buka Notifications, lalu klik Open message pada pesan Meeting tomorrow. Pastikan percakapan dengan `writer` terbuka. Kembali ke Notifications dan periksa bahwa pemberitahuan tadi sudah hilang.
 4. **UI-NOTIF-07 — Memeriksa identitas pemilih jawaban.** Bob memilih komentar Use soft pastels milik `artist` pada Art lesson 6. Masuk sebagai `artist` dan bandingkan nama yang tampil di notifikasi dengan akun yang memilih jawaban.
+
+## Demo Bab 6 dan 7
+
+**Durasi presentasi sekitar 10 menit** dengan laporan yang sudah disiapkan. Mulai dengan pertanyaan “Jika 10 pengguna sedang aktif, apakah selalu ada 10 permintaan yang sedang diproses?” Setelah menjawabnya lewat Little’s Law, lanjutkan dengan “Ketika aplikasi melambat, bagaimana kita memeriksa apakah penguji ikut kewalahan?”
+
+### Persiapan sebelum presentasi
+
+1. Ikuti [instalasi k6 di Windows](#menjalankan-k6-di-windows) dan [persiapan empat worker PHP](#menjalankan-milestone-17). Buka PowerShell 7.4 atau lebih baru di direktori utama proyek. [Runner](tests/Performance/run.ps1) menyiapkan Laravel dan MySQL khusus pengujian.
+2. Buka [laporan akhir](reports/performance/final.html), [Little’s Law](reports/performance/little.html), dan [Distributed Execution](reports/performance/scaling.html) di tiga tab browser. Laporan tersimpan lokal. Jika belum tersedia, jalankan pengujian terkait sebelum demo. Hasil historis di bawah dapat berbeda dari eksekusi baru.
+3. Pilih perintah sesuai waktu yang tersedia. Jalankan satu per satu karena runner memakai port yang sama. Catat ID setelah tulisan `Run` di terminal untuk menemukan bukti di `reports/performance/<ID>/`.
+
+```powershell
+# Demo singkat untuk memeriksa 20 tindakan campuran
+./tests/Performance/run.ps1 -LittleLaw -SmokeOnly
+
+# Bab 6, tiga tahap masing-masing 75 detik
+./tests/Performance/run.ps1 -LittleLaw
+
+# Bab 7, empat kasus masing-masing 40 detik ditambah persiapan dan sinkronisasi
+./tests/Performance/run.ps1 -Scaling
+```
+
+**Saat demo langsung**, jalankan smoke sambil menjelaskan konfigurasi. Tunjukkan `checks_succeeded` dan `http_req_failed` di terminal. Smoke hanya memeriksa alur awal. Untuk menunjukkan perhitungan dan perbandingan beban, gunakan hasil eksekusi penuh.
+
+### Menit 0–2 · Dari parameter ke metrik
+
+| Buka di editor atau browser | Yang ditunjukkan |
+|---|---|
+| [scenario.js](tests/Performance/scenario.js) dan [baseline](reports/performance/index.html) | Cari `vus`, `thresholds` dan `check`. Tunjukkan satu contoh login. VU dan durasi adalah parameter, sedangkan p95 dan tingkat kegagalan adalah hasil pengukuran. |
+| [capacity.js](tests/Performance/capacity.js) | Cari `setup()`, `mix`, `http.request` dan `sleep(1)`. Jelaskan sesi per akun, pemilihan tindakan dan jeda satu detik. Hubungkan dengan [konsep Locust](#locust-dan-implementasi-k6) dari kelas. |
+
+### Menit 2–5 · Little’s Law
+
+1. Buka [jadwal little.json](tests/Performance/little.json). Tunjukkan 1, 5 dan 10 VU. Dari setiap tahap 75 detik, hanya 60 detik tengah yang dihitung. Sepuluh detik pertama untuk pemanasan dan lima detik terakhir untuk penutup.
+2. Di [little-report.cjs](tests/Performance/little-report.cjs), cari `activeMs` dan `completed`. Kolom **L terukur** berasal dari total waktu panggilan aktif yang beririsan dengan jendela pengamatan dibagi durasi jendela. Kolom **XW** memakai jumlah respons selesai dan rata-rata durasi HTTP. Dua cara menghitung ini memungkinkan kita memeriksa kesesuaian model.
+3. Buka baris **PERF-21** di [laporan Little’s Law](reports/performance/little.html). Hitung bersama audiens dengan angka berikut.
+
+| Langkah | Perhitungan | Makna |
+|---|---|---|
+| Throughput X | 449 ÷ 60 ≈ 7,483 permintaan/detik | Respons yang selesai setiap detik |
+| Waktu respons rata-rata W | 340,91 ms ÷ 1.000 = 0,34091 detik | Satuan waktu harus sama. Gunakan rata-rata untuk rumus ini. |
+| Little’s Law, L = XW | 7,483 × 0,34091 ≈ 2,55 | Rata-rata permintaan aktif mendekati pengukuran 2,53 |
+| Jumlah pengguna, N ≈ X(W + Z) | 7,483 × (0,34091 + 1) ≈ 10,03 | Dengan jeda Z satu detik, estimasi mendekati 10 VU |
+
+**Jawaban untuk pertanyaan pembuka.** Setiap VU bergantian mengirim satu permintaan dan menunggu sebelum tindakan berikutnya. Karena itu, 10 VU menghasilkan rata-rata sekitar 2,5 permintaan aktif. Deviasi L sebesar 0,67% dan deviasi VU sebesar 0,35% memenuhi toleransi praktikum 5%. Tunjukkan [ketiga hasil dan kriteria lengkap](#milestone-21) untuk menjelaskan pembulatan dan batas jendela.
+
+### Menit 5–7 · Profil beban dan alur pengguna
+
+| Tunjukkan | Cara membaca hasil |
+|---|---|
+| [Load dan volume](tests/Performance/load.js) · [laporan](reports/performance/comparison.html) | Bandingkan satu operasi pada jumlah VU yang sama di tiga ukuran data. Sebanyak 72 kombinasi lulus setelah [statistik MySQL diperbarui](#pengaruh-persiapan-data). |
+| [Transaksi](tests/Performance/transactions.js) · [laporan](reports/performance/transactions.html) | Ikuti pengiriman pesan dari akun pengirim sampai penerima membuka percakapan. Jelaskan mengapa isi pesan dan konsistensi MySQL ikut diperiksa. |
+| [Stress, spike dan recovery](tests/Performance/capacity.json) · [laporan](reports/performance/capacity.html) | Bandingkan kenaikan bertahap dengan lonjakan 5 ke 50 VU. Ambang baca pertama kali terlewati pada tahap 20 VU. Pemulihan terkonfirmasi setelah 45 detik. |
+| [Soak](tests/Performance/endurance.json) · [laporan](reports/performance/final.html) | Cari “Ketahanan pada beban campuran”. Bandingkan lima menit pertama dan terakhir. p95 gabungan turun dari 533 ke 475 ms selama uji 15 menit. |
+
+### Menit 7–10 · Distributed Execution
+
+1. **Tunjukkan pembagian tugas.** Buka [diagram arsitektur](#koordinator-pembangkit-beban-dan-server) dan [scaling.json](tests/Performance/scaling.json). Bandingkan PERF-24 dan PERF-25. Total tetap 50 VU, dari satu proses berisi 50 VU menjadi dua proses berisi 25 VU. Empat worker PHP tetap melayani aplikasi.
+2. **Buktikan koordinasi.** Di [scaling.ps1](tests/Performance/scaling.ps1), cari `Start-Process`, `OFFSET`, `COUNT` dan `START_MS`. PowerShell membagi akun dan menentukan jadwal. Di [capacity.js](tests/Performance/capacity.js), tunjukkan proses k6 menunggu jadwal setelah login. Pada PERF-25, kedua proses mulai dengan selisih 15 ms.
+3. **Buktikan agregasi.** Di [scaling-report.cjs](tests/Performance/scaling-report.cjs), cari `points.push` dan `p95(points)`. Pada [laporan distribusi](reports/performance/scaling.html), bagian sumber daya menunjukkan 225 dan 216 permintaan. Jumlahnya 441, sehingga laju permintaan yang dimulai adalah 441 ÷ 40 = 11,025 RPS. p95 gabungan dihitung dari seluruh sampel mentah. Merata-ratakan dua p95 dapat menghasilkan angka yang keliru.
+4. **Pisahkan keberhasilan koordinasi dari kinerja.** Tunjukkan kolom *Koordinasi* dan *Hasil*. Pada 10 VU kedua kasus lulus. Pada 50 VU p95 gabungan turun dari 7.567 menjadi 5.242 ms saat beban dibagi. Namun, p95 baca 5.209 ms dan tulis 5.433 ms pada PERF-25 masih melewati target 1.000 dan 1.500 ms. Semua respons valid, tetapi kedua kasus 50 VU gagal.
+
+**Kesimpulan untuk dosen.** CPU rata-rata k6 di bawah 0,40% dari kapasitas 12 prosesor logis. Sampel ini tidak menunjukkan saturasi CPU penguji. Setiap konfigurasi hanya dijalankan sekali dan penguji berbagi mesin dengan server. Untuk memastikan letak hambatan, ulangi perbandingan pada mesin terpisah dengan data awal yang sama.
+
+**Jika terminal menampilkan kode keluar 1**, periksa apakah laporan dengan ID eksekusi terbaru sudah terbentuk. Pada [eksekusi yang didokumentasikan](#hasil-distribusi-lokal), dua kasus gagal karena latensi. Jika laporan baru tidak terbentuk, periksa `worker-*.err` di subdirektori kasus dan pesan runner sebelum menyimpulkan penyebabnya.
 
 ## Bab 6 — Performance Testing Fundamentals
 
