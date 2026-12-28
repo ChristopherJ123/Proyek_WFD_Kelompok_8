@@ -2,7 +2,7 @@
 
 WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–22 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
 
-[Alur demo](#alur-demo) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -34,6 +34,90 @@ Untuk contoh langsung, jalankan dari direktori utama proyek setelah instalasi.
 ```powershell
 php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 ```
+
+## Demo Bab 2, 3, 4 dan 11
+
+**Durasi sekitar 15 menit** jika laporan sudah tersedia. Untuk versi singkat, ikuti [alur demo umum](#alur-demo). Awali dengan pertanyaan “Bagaimana semua baris service bisa tercakup jika masih ada tes yang gagal?” Ikuti DEF-002 dari aturan bisnis hingga data yang tersimpan. Akhiri dengan empat masalah yang terlihat langsung oleh pengguna browser.
+
+### Persiapan demo fungsional
+
+1. Ikuti [persiapan proyek](#persiapan) dari direktori utama. Buka [cakupan service](reports/combined/html/index.html), [laporan Behat](reports/bdd/index.html) dan [laporan Playwright](reports/playwright/html/index.html). Jika berkas lokal belum tersedia, gunakan [perintah pengujian lengkap](#perintah-pengujian) sebelum presentasi.
+2. **Terminal A untuk Pest dan Behat.** Jalankan seluruh blok [isolasi basis data](#isolasi-basis-data-untuk-pest-dan-behat) terlebih dahulu. Blok itu menyiapkan SQLite di memori dan variabel `$phpOptions`. Tes HTTP dapat membangun ulang tabel. Jangan lanjut jika koneksi masih mengarah ke basis data pengembangan.
+3. **Terminal B untuk Playwright.** Gunakan sesi PowerShell baru dan pastikan port 8791 kosong. Simpan bukti yang ingin dipertahankan sebelum menjalankan tes terpilih karena Playwright mengganti laporan sebelumnya. Saat waktu terbatas, gunakan rekaman dari laporan lengkap.
+
+### Menit 0–4 · Bab 2 · Unit testing dan cakupan
+
+1. Buka [VoteServiceTest.php](tests/Unit/Services/VoteServiceTest.php) berdampingan dengan [VoteService.php](app/Services/VoteService.php). Cari dataset `remove upvote`. Dua nilai `true` berarti pengguna sudah memberi upvote dan menekan tombol yang sama lagi.
+2. Tunjukkan *Arrange–Act–Assert*. Siapkan pengguna, postingan dan relasi suara sebagai fixture. Panggil `toggle()`. Periksa ekspektasi `delete()` tepat sekali serta hasil `expect(...)->toBe(...)`. Bandingkan dengan `change to downvote` yang memanggil `updateOrCreate()`.
+3. Jalankan kedua perintah di Terminal A. Perintah pertama memperlihatkan contoh lulus. Perintah kedua menampilkan seluruh hasil unit.
+
+```powershell
+php @phpOptions vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
+php @phpOptions vendor/bin/pest tests/Unit/Services
+```
+
+**Hasil tercatat** untuk voting adalah 10/10 lulus. Dari 63 tes unit, 62 lulus. Buka [ReportServiceTest.php](tests/Unit/Services/ReportServiceTest.php) dan [ReportService.php](app/Services/ReportService.php). Cari `DEF-002` dan dataset `route comment not yet reported`. ID komentar di URL adalah 9, sedangkan isi permintaan menunjuk 10. Tes mengharapkan `false`, tetapi `reportComment()` mengembalikan `true`. Hanya satu variasi dataset ini yang gagal.
+
+**Jawaban untuk pembuka.** Di [laporan Xdebug](reports/combined/html/index.html), tunjukkan 97/97 baris pada delapan service. Cakupan 100% menunjukkan seluruh baris yang diukur pernah dijalankan. Assertion menguji apakah hasilnya benar. Untuk membuat ulang laporan, jalankan `./tests/coverage-services.ps1`. DEF-002 tetap membuat kode keluar 1 setelah laporan ditulis.
+
+### Menit 4–7 · Bab 3 · Test doubles dan isolasi
+
+| Buka di editor | Yang ditunjukkan dan cara membacanya |
+|---|---|
+| [UserFactory](tests/Factories/UserFactory.php) dan [FactoryTest](tests/Feature/TestDoubles/FactoryTest.php) | Factory menyiapkan data. Bandingkan objek utama dari `make()` dengan baris yang disimpan oleh `create()`. |
+| [StorageFakeTest](tests/Feature/TestDoubles/StorageFakeTest.php), [fake repository](tests/Doubles/Fakes/InMemoryTopicBanRepository.php) dan [tesnya](tests/Unit/TestDoubles/InMemoryRepositoryTest.php) | `Storage::fake('public')` mengisolasi berkas unggahan. Repository menyimpan status blokir di memori. Folder `Doubles/Fakes` menyediakan implementasi pendukung, sedangkan `Unit/TestDoubles` dan `Feature/TestDoubles` berisi tes yang dijalankan Pest. |
+| [FacadePatchingTest](tests/Feature/Patching/FacadePatchingTest.php) dan [ContainerPatchingTest](tests/Feature/Patching/ContainerPatchingTest.php) | Tunjukkan penggantian autentikasi dan `$this->instance(...)`. Saat repository tiruan menyatakan pengguna sudah diblokir, HTTP 400 adalah hasil yang benar. Tes lulus jika `create()` tidak dipanggil dan tabel tetap kosong. |
+| [SpyTest](tests/Unit/TestDoubles/Advanced/SpyTest.php) dan [MockExceptionTest](tests/Unit/TestDoubles/Advanced/MockExceptionTest.php) | Bandingkan `shouldHaveReceived()` setelah operasi dengan ekspektasi mock yang diatur sebelum operasi. Untuk dummy dan stub, lihat [contoh teknik isolasi](#bab-3--test-doubles-dan-isolasi). |
+
+```powershell
+# Terminal A
+php @phpOptions vendor/bin/pest tests/Feature/TestDoubles tests/Unit/TestDoubles tests/Feature/Patching --compact
+```
+
+**Hasil tercatat** sebanyak 42/42 lulus. Pada contoh pertama `SpyTest`, `isModerator()` mengembalikan `false`. Spy memeriksa apakah service mengirim `admin_id` ke repository. Pada DEF-001, admin juga moderator dan tes memeriksa identitas yang benar-benar tersimpan. Perbedaan kondisi dan titik pemeriksaan ini menjelaskan mengapa spy dapat lulus sementara tes HTTP gagal.
+
+### Menit 7–11 · Bab 4 · Integrasi dengan Behat
+
+1. Buka [behat.php](tests/BDD/behat.php) dan [LaravelEnvironment.php](tests/BDD/LaravelEnvironment.php). Tunjukkan bagaimana suite memilih konteks dan lingkungan menyiapkan Laravel serta SQLite tanpa browser.
+2. Sejajarkan [voting.feature](tests/BDD/features/voting.feature) dengan [VotingContext.php](tests/BDD/VotingContext.php) dan [FeatureContext.php](tests/BDD/FeatureContext.php). Pilih satu baris `Examples`. Ikuti `Given` untuk kondisi suara awal, `When` untuk permintaan, lalu `Then` untuk jumlah suara dan data tersimpan.
+3. Jalankan suite voting, dua tes HTTP pembanding, lalu kedua skenario bertanda `@defect`. Jalankan setiap baris secara terpisah agar keluaran kegagalan mudah dibaca.
+
+```powershell
+# Terminal A
+php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --suite voting --format pretty
+php @phpOptions vendor/bin/pest tests/Feature/Characterization --filter 'DEF-001|DEF-002'
+php @phpOptions vendor/bin/behat --config tests/BDD/behat.php --strict --tags '@defect' --format pretty
+```
+
+**Hasil tercatat** untuk voting adalah 10/10 lulus. Perintah kedua memilih dua tes Pest yang gagal dan perintah ketiga memilih dua skenario Behat yang gagal. Pada [laporan lengkap Behat](reports/bdd/index.html), 35 dari 37 skenario lulus. Buka langkah pertama yang gagal di tiap skenario.
+
+| Defect dan berkas | Bukti yang perlu dijelaskan |
+|---|---|
+| DEF-001 · [HTTP](tests/Feature/Characterization/ModerationNotificationTest.php) · [Gherkin](tests/BDD/features/topic_ban.feature) · [langkah PHP](tests/BDD/TopicContext.php) | Pemblokiran oleh admin yang juga moderator mendapat HTTP 200. Pemeriksaan berikutnya gagal karena `admin_id` dan `moderator_id` kosong. Identitas admin seharusnya tersimpan. |
+| DEF-002 · [HTTP](tests/Feature/Characterization/ReportAnswerAdminTest.php) · [Gherkin](tests/BDD/features/reporting.feature) · [langkah PHP](tests/BDD/ReportContext.php) | Hubungkan dengan Bab 2. Setelah komentar 10 dilaporkan, permintaan berikutnya mengirim ID berbeda. Sistem seharusnya menolak dan mempertahankan satu laporan. Aktualnya HTTP 200 dan dua laporan tersimpan. |
+
+### Menit 11–15 · Bab 11 · Modern Browser Automation
+
+Buka [playwright.config.ts](tests/UI/playwright.config.ts). Tunjukkan Chromium, satu worker, server lokal dan penyimpanan bukti saat gagal. Bandingkan [interactions.spec.ts](tests/UI/specs/interactions.spec.ts) dengan [Page Object diskusi](tests/UI/pages/discussion.ts). Pada `UI-ANSWER-03`, spesifikasi memilih jawaban kedua. Metode `accept()` mengeklik tombol, memuat ulang halaman, dan memastikan hanya satu tanda jawaban tersisa pada komentar yang dipilih.
+
+```powershell
+# Terminal B, satu contoh lulus dan empat kasus defect dalam satu laporan
+npm --prefix tests/UI test -- --grep "UI-ANSWER-03|UI-NAV-08|UI-POST-03|UI-DM-08|UI-NOTIF-07"
+
+# Setelah demo, buat kembali laporan lengkap 81 tes
+npm --prefix tests/UI test
+```
+
+Pada [laporan Playwright](reports/playwright/html/index.html), cari ID kasus dan buka rekaman langkah atau tangkapan layar. Pilihan demo di atas mencakup satu contoh lulus dan empat kegagalan yang tercatat. Hasil lengkap sebelumnya adalah 77 lulus dari 81 tes.
+
+| Kasus dan file | Langkah yang ditunjukkan | Ekspektasi dan hasil aktual |
+|---|---|---|
+| DEF-003 · [UI-NAV-08](tests/UI/specs/discovery.spec.ts) | Pilih Date di Explore, lalu Next. | Date seharusnya bertahan. Label kembali ke Best. Tes berhenti pada label sebelum memeriksa daftar postingan. |
+| DEF-004 · [UI-POST-03](tests/UI/specs/posts.spec.ts) | Isi judul dan biarkan isi postingan kosong. | Label menyebut isi opsional, tetapi validasi mewajibkannya. Konfirmasi kebutuhan produk sebelum memutuskan apakah label atau aturan yang keliru. |
+| DEF-005 · [UI-DM-08](tests/UI/specs/messaging.spec.ts) | Masuk sebagai inbox, lalu pilih writer dari daftar percakapan. | Riwayat seharusnya terbuka. Tautan berisi ID numerik dan menghasilkan HTTP 404 karena pencarian memakai username. |
+| DEF-006 · [UI-NOTIF-07](tests/UI/specs/messaging.spec.ts) | Buka notifikasi artist setelah Bob memilih jawabannya. | Notifikasi seharusnya menyebut Bob sebagai pemilih. Yang tampil justru artist, penulis komentar. |
+
+**Penutup demo.** Ada 9 kegagalan dari 247 pengujian fungsional. DEF-001 muncul di HTTP dan BDD. DEF-002 muncul di unit, HTTP dan BDD. Empat kasus browser masing-masing menunjukkan satu defect lain. Jadi ada **6 defect unik**. Jika hasil lokal berbeda, cocokkan nama tes, dataset dan assertion dengan [tabel temuan](#temuan). Kode keluar 1 saja belum membuktikan bahwa penyebabnya sama.
 
 ## Peta modul
 
