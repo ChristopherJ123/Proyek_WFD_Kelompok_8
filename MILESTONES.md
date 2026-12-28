@@ -29,6 +29,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 21 | Bab 6 | [Little’s Law PERF-19–21](tests/Performance/little.json), konsep Locust dan k6, parameter serta metrik |
 | 22 | Bab 7 | [Distribusi lokal PERF-22–25](tests/Performance/scaling.json) dan [laporan akhir 25 skenario](reports/performance/final.html) |
 | 23 | Bab 9 | [DevOps Fundamentals dan linting lokal](STQA.md#milestone-23) dengan [laporan HTML](reports/lint/index.html) dan [JSON](reports/lint/summary.json) |
+| 24 | Bab 9 | [GitHub Actions](.github/workflows/lint.yml) untuk lint otomatis pada `stqa-1` dan unggahan artifact |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -135,4 +136,10 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - Pemeriksaan sintaks 179 berkas PHP, Composer dan pemeriksaan tipe UI lulus. Pint serta kedua pemeriksaan ESLint gagal. Kode keluar 1 menandai temuan yang perlu ditinjau.
 - Audit awal Pint hanya mencakup `app/` dan `tests/` dengan 75 berkas bermasalah. Cakupan yang diperluas menemukan 31 berkas tambahan di `database/` dan 2 di `routes/`, sehingga totalnya 108. Gunakan cakupan yang sama saat membandingkan hasil berikutnya.
 - ESLint memeriksa 24 berkas JavaScript dan 17 TypeScript. Dua pesan terkait variabel yang tidak dipakai, yaitu `byStart` dan `page`. Pertahankan rincian berkas dan aturan untuk penilaian regresi. Jumlah kasus STQA tetap 272.
-- Git mengabaikan `reports/lint/`. Simpan salinan [ringkasan](reports/lint/summary.json) jika diperlukan sebelum menjalankan ulang. Milestone 24 direncanakan menambahkan workflow GitHub Actions untuk `stqa-1`, memasang actionlint dan mengunggah laporan meskipun ada temuan. Pemeriksaan YAML masih SKIP pada Milestone 23.
+- Git mengabaikan `reports/lint/`. Simpan salinan [ringkasan](reports/lint/summary.json) jika diperlukan sebelum menjalankan ulang. Pemeriksaan YAML masih SKIP pada Milestone 23.
+
+## Catatan Milestone 24
+
+- [STQA Lint](.github/workflows/lint.yml) memeriksa push ke `stqa-1` dan pull request dengan tujuan `stqa-1`. Nama branch ditulis eksplisit tanpa wildcard. Tidak ada perubahan default branch, aturan proteksi atau deployment.
+- [Panduan demo](STQA.md#milestone-24) menjelaskan runner Ubuntu, dependensi, cara memeriksa log dan mengunduh laporan. Langkah unggah menyimpan `index.html` dan `summary.json` selama 14 hari setelah lint dijalankan, termasuk ketika ada temuan. Status gagal tidak disembunyikan.
+- Verifikasi lokal menghasilkan empat PASS dan tiga FAIL. actionlint 1.7.9 memvalidasi satu workflow. Pint tetap menemukan 108 berkas dan kedua kelompok ESLint masing-masing menghasilkan satu pesan. Tidak ada perbaikan otomatis. Jumlah pengujian tetap 272.

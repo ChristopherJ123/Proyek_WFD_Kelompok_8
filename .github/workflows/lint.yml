@@ -1,0 +1,62 @@
+name: STQA Lint
+
+on:
+  push:
+    branches: [stqa-1]
+  pull_request:
+    branches: [stqa-1]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Pemeriksaan kualitas kode
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, xml, curl, zip
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.18.0'
+          cache: npm
+          cache-dependency-path: |
+            tests/CI/package-lock.json
+            tests/UI/package-lock.json
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+
+      - name: Pasang dependensi tanpa menjalankan skrip aplikasi
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress --no-scripts
+          npm --prefix tests/UI ci --ignore-scripts
+          npm --prefix tests/CI ci --ignore-scripts
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.9
+
+      - name: Jalankan lint tanpa perbaikan otomatis
+        id: checks
+        run: npm --prefix tests/CI run lint
+
+      - name: Unggah laporan lint
+        if: always() && steps.checks.outcome != 'skipped'
+        uses: actions/upload-artifact@v6
+        with:
+          name: lint-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            reports/lint/index.html
+            reports/lint/summary.json
+          if-no-files-found: error
+          retention-days: 14

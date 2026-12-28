@@ -86,7 +86,8 @@ async function main() {
     const yaml = files.filter(f=>/^\.github\/workflows\/[^/]+\.ya?ml$/.test(f));
     if (!yaml.length) checks.push({name:'actionlint',scope:'Belum ada workflow',status:'SKIP',issues:[]});
     else await check('actionlint', yaml.length + ' workflow', () => {
-        const r = run('actionlint', yaml);
+        const local = path.join(__dirname, 'tools', process.platform === 'win32' ? 'actionlint.exe' : 'actionlint');
+        const r = run(fs.existsSync(local) ? local : 'actionlint', yaml);
         if (![0,1].includes(r.code)) throw Error(r.log);
         return r.code ? [r.log] : [];
     });

@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–23 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual dan pemeriksaan kualitas kode.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–24 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual dan pemeriksaan kualitas kode.
 
-[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -129,7 +129,7 @@ Pada [laporan Playwright](reports/playwright/html/index.html), cari ID kasus dan
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
 | Bab 6 · Performance Testing Fundamentals | 16 dan 21 | [Smoke dan baseline](tests/Performance/scenario.js), [Little’s Law](tests/Performance/little.json) | 6 |
 | Bab 7 · Advanced Performance Testing | 17–20 dan 22 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js), [ketahanan](tests/Performance/endurance.json) dan [distribusi beban](tests/Performance/scaling.json) | 19 |
-| Bab 9 · DevOps Fundamentals | 23 | [Pemeriksaan kualitas kode](tests/CI/lint.cjs) | Terpisah |
+| Bab 9 · DevOps Fundamentals | 23–24 | [Lint lokal](tests/CI/lint.cjs) dan [GitHub Actions](.github/workflows/lint.yml) | Terpisah |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -736,7 +736,7 @@ DevOps menghubungkan pengembangan dan pengoperasian aplikasi melalui tanggung ja
 
 **Linting** memeriksa kode secara statis. Pemeriksaan sintaks PHP mendeteksi kesalahan penulisan yang menghalangi proses parsing. Pint menilai gaya kode. ESLint mencari pelanggaran aturan JavaScript dan TypeScript. Kompiler TypeScript memeriksa tipe, sedangkan Composer memvalidasi konfigurasi dependensi. Temuan ini dicatat terpisah dari 272 kasus STQA dan enam defect fungsional.
 
-**GitHub Actions** nantinya dapat menjalankan perintah lokal ini sebagai satu langkah dalam sebuah job, lalu menyimpan HTML dan JSON sebagai artifact. Milestone 23 berjalan lokal pada branch `stqa-1`. Belum ada workflow atau pemicu otomatis untuk branch mana pun.
+Milestone 23 memperkenalkan pemeriksaan lokal. [Milestone 24](#milestone-24) menjalankan perintah yang sama di GitHub Actions dan menyimpan HTML serta JSON sebagai artifact.
 
 ### Menjalankan lint
 
@@ -765,11 +765,50 @@ Buka [laporan HTML](reports/lint/index.html) untuk demo dan [ringkasan JSON](rep
 | ESLint JavaScript | FAIL | Dari 24 berkas, satu pesan `no-unused-vars` untuk `byStart` di [little-report.cjs](tests/Performance/little-report.cjs) baris 64. |
 | ESLint TypeScript | FAIL | Dari 17 berkas, satu pesan `@typescript-eslint/no-unused-vars` untuk `page` di [discovery.spec.ts](tests/UI/specs/discovery.spec.ts) baris 60. |
 | TypeScript | PASS | Kompilasi dengan [tsconfig Playwright](tests/UI/tsconfig.json) tidak menemukan kesalahan tipe. |
-| actionlint | SKIP | Belum ada YAML di `.github/workflows/`. Setelah ada workflow, runner memerlukan `actionlint` di PATH. |
+| actionlint | SKIP pada Milestone 23 | Saat itu belum ada workflow. Pada Milestone 24 pemeriksaan YAML sudah berjalan. |
 
 **Contoh penjelasan saat demo.** Tunjukkan hasil PHP syntax dan Pint berdampingan. Berkas PHP dapat dibaca dengan benar meskipun formatnya melanggar aturan. Lalu tunjukkan parameter `page` di tes Playwright. Tipe parameter valid, tetapi ESLint menemukan bahwa parameter tersebut tidak digunakan. Temuan itu sendiri belum membuktikan kesalahan perilaku aplikasi.
 
 **Kode keluar** 0 berarti semua pemeriksaan yang dijalankan lulus, 1 berarti ada temuan, dan 2 menunjukkan masalah eksekusi alat atau konfigurasi runner. Eksekusi ini menghasilkan **1** dengan tiga PASS, tiga FAIL dan satu SKIP. Pemeriksaan berikutnya tetap berjalan meskipun pemeriksaan sebelumnya menemukan masalah. Periksa bagian ERROR jika alat tidak tersedia.
+
+## Milestone 24
+
+### Bab 9 — GitHub Actions
+
+[Workflow STQA Lint](.github/workflows/lint.yml) menjalankan satu job di Ubuntu 24.04. Tujuannya agar anggota tim mendapatkan laporan yang terkait dengan commit yang diperiksa, tanpa mengubah kode aplikasi.
+
+| Aktivitas | Apakah workflow dipicu? |
+|---|---|
+| Push ke `stqa-1` | Ya |
+| Pull request dibuka, dibuka kembali atau diperbarui dengan tujuan `stqa-1` | Ya, GitHub memeriksa hasil penggabungan sementara jika dapat dibuat |
+| Push ke `master` atau branch lain | Tidak melalui event push. Perubahan pada PR aktif menuju `stqa-1` dapat memicu event PR. |
+| Pull request menuju `master` | Tidak melalui event PR |
+
+Filter memakai nama persis `stqa-1`. Tab Actions tetap berada di tingkat repository. Workflow ini tidak memiliki pemicu manual atau terjadwal. Izin token dibatasi pada pembacaan isi repository. Checkout tidak menyimpan kredensial Git.
+
+### Alur demo GitHub Actions
+
+1. Buka YAML dan tunjukkan `on`, `jobs`, `runs-on` serta `steps`. Runner memasang PHP 8.4, Composer 2, Node.js 22.18.0, Go 1.25 dan actionlint 1.7.9. Cache npm mengikuti lockfile UI dan CI. Instalasi tidak menjalankan skrip aplikasi.
+2. Di [Actions repository](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions), pilih **STQA Lint** dan cocokkan branch serta commit. Buka job **Pemeriksaan kualitas kode**. Langkah lint menjalankan `npm --prefix tests/CI run lint` tanpa auto-fix.
+3. Periksa hasil langkah lint dan unggah secara terpisah. Kondisi `always()` membuat langkah unggah tetap dijadwalkan setelah lint gagal. Jika instalasi gagal dan lint dilewati, laporan tidak tersedia. Temuan lint tetap membuat job merah.
+4. Pada halaman ringkasan eksekusi, unduh artifact `lint-<SHA>-<percobaan>`. Ekstrak ZIP, buka `index.html` untuk rincian dan `summary.json` untuk data terstruktur. Masa simpan yang diminta 14 hari. File laporan lokal tetap diabaikan Git.
+
+### Verifikasi lokal
+
+Jika actionlint belum tersedia di PATH, gunakan Go untuk memasangnya di direktori alat lokal. Jalankan dari direktori utama setelah [persiapan lint](#menjalankan-lint).
+
+```powershell
+$previousGoBin = $env:GOBIN
+try {
+    $env:GOBIN = Join-Path (Resolve-Path tests/CI).Path 'tools'
+    go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.9
+} finally {
+    $env:GOBIN = $previousGoBin
+}
+npm --prefix tests/CI run lint
+```
+
+**Hasil lokal** sebanyak empat PASS dan tiga FAIL. actionlint lulus untuk satu workflow. Pint masih melaporkan 108 berkas dan ESLint menemukan satu pesan JavaScript serta satu TypeScript. Kode keluar 1 sesuai dengan temuan tersebut. Jika muncul ERROR atau laporan tidak terbentuk, periksa log instalasi dan alat sebelum menyimpulkan penyebab kegagalan. Pengulangan lint tidak menambah jumlah 272 kasus STQA.
 
 ## Temuan
 
