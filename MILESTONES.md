@@ -25,8 +25,9 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 17 | Bab 6 dan 7 | [Uji beban dan volume](tests/Performance/load.js) untuk Home, Popular, Explore, pencarian, dan detail diskusi. Lima skenario unik dengan delapan variasi. |
 | 18 | Bab 7 | [Transaksi serentak](tests/Performance/transactions.js) dan [verifikasi MySQL](tests/Performance/verify.php) untuk PERF-09–13 |
 | 19 | Bab 7 | [Beban campuran, stress, lonjakan, dan pemulihan](tests/Performance/capacity.js) untuk PERF-14–17 |
-| 20 | Bab 7 | [Uji ketahanan PERF-18](tests/Performance/endurance.json) dan [laporan akhir PERF-01–18](reports/performance/final.html) |
+| 20 | Bab 7 | [Uji ketahanan PERF-18](tests/Performance/endurance.json) dan [laporan PERF-01–18](reports/performance/b29d7937b3684ca29f396ffef7b6b8bd/index.html) |
 | 21 | Bab 6 | [Little’s Law PERF-19–21](tests/Performance/little.json), konsep Locust dan k6, parameter serta metrik |
+| 22 | Bab 7 | [Distribusi lokal PERF-22–25](tests/Performance/scaling.json) dan [laporan akhir 25 skenario](reports/performance/final.html) |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -115,4 +116,13 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 
 - Jalankan `./tests/Performance/run.ps1 -LittleLaw`. Runner memakai lingkungan uji terisolasi Milestone 19 dan satu proses k6. Tahap 1, 5 dan 10 VU masing-masing memiliki 60 detik pengukuran setelah pemanasan 10 detik dan sebelum penutup 5 detik.
 - [Skrip k6](tests/Performance/capacity.js) mencatat awal dan akhir setiap panggilan hanya dalam mode Little’s Law. [Pembuat laporan](tests/Performance/little-report.cjs) menghitung rata-rata panggilan aktif dari interval ini, membandingkannya dengan XW, lalu membandingkan X(W + 1) dengan target VU. Batas deviasi 5% merupakan pilihan praktikum untuk jendela pendek.
-- Simpan `events.jsonl`, `workers.json` dan `resources.json` untuk reproduksi. [Laporan HTML](reports/performance/little.html) dan [JSON](reports/performance/little.json) melengkapi laporan historis PERF-01–18. Eksekusi terdistribusi masih menjadi rencana Milestone 22.
+- Simpan `events.jsonl`, `workers.json` dan `resources.json` untuk reproduksi. [Laporan HTML](reports/performance/little.html) dan [JSON](reports/performance/little.json) melengkapi laporan historis PERF-01–18. Milestone 22 menambahkan distribusi beban lokal.
+
+## Catatan Milestone 22
+
+**Bab 7 — Advanced Performance Testing.** [Eksekusi bf19afae482b468fb059a6b43a26ace1](reports/performance/bf19afae482b468fb059a6b43a26ace1/index.html) menghasilkan dua kasus lulus dan dua gagal. Semua 1.428 respons valid. Proyek kini memiliki 247 tes fungsional, 6 skenario k6 Bab 6 dan 19 skenario k6 Bab 7, total 272 kasus unik.
+
+- PERF-22 dan PERF-23 lulus pada 10 VU. PERF-24 dan PERF-25 gagal pada 50 VU karena p95 baca dan tulis. p95 gabungan turun dari 7.567 ms menjadi 5.242 ms saat memakai dua proses pada 50 VU. CPU k6 rata-rata di bawah 0,40% kapasitas mesin. Lokasi hambatan belum dapat dipastikan.
+- [Koordinator](tests/Performance/scaling.ps1) membagi akun, menunggu jadwal bersama dan memantau sumber daya. Selisih waktu mulai kedua proses sebesar 1 ms dan 15 ms. Ini demonstrasi multiproses lokal dengan satu mesin dan empat worker PHP. Pengujian lintas mesin belum dilakukan.
+- Jalankan `./tests/Performance/run.ps1 -Scaling`. Lihat [panduan demo](STQA.md#milestone-22) untuk ambang, batas interpretasi dan cara membuat ulang laporan. Kode keluar 1 pada eksekusi ini mencerminkan kegagalan ambang.
+- Pertahankan `workers.json` serta `resources.json`, `worker-*.jsonl` dan `worker-*.json` setiap kasus. [Pembuat laporan](tests/Performance/final-report.cjs) menggabungkan hasil historis dan hasil lokal dalam [HTML](reports/performance/final.html) dan [JSON](reports/performance/final.json). Milestone 22 hanya menjalankan PERF-22–25.

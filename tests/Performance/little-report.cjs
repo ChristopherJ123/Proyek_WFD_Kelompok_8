@@ -60,5 +60,6 @@ for (const [file, data] of [['html', html], ['json', JSON.stringify(result,null,
     fs.writeFileSync(path.join(dir, file === 'html' ? 'index.html' : 'summary.json'), data);
     fs.writeFileSync(path.join(dir, '..', 'little.' + file), data);
 }
+require('./final-report.cjs')(path.dirname(dir));
 console.table(rows.map(({byStart,...r}) => r));
 if (rows.some(r => !r.pass)) process.exitCode = 1;

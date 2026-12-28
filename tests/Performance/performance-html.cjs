@@ -13,9 +13,10 @@ const table = rows => `<div class="scroll"><table><thead><tr>
 <td>${fmt(r.overall95)}</td><td>${fmt(r.rps,2)}</td><td>${r.errors}</td><td>${r.invalid}</td>
 <td>${fmt(r.cpu,1)}%</td><td>${fmt(r.peakMiB)}</td><td>${status(r.pass)}</td></tr>`).join('')}</tbody></table></div>`;
 
-module.exports = ({run, tests, soak, stages, minutes, comparisons}, history, prefix) => {
+module.exports = (endurance, history, prefix, additions = '', count = 18) => {
+    const {run, tests, soak, stages, minutes, comparisons} = endurance || {};
     const files = prefix + run + '/';
-    const max = Math.max(...minutes.map(m => m.overall95), 1);
+    const max = Math.max(...(minutes || []).map(m => m.overall95), 1);
     return `<!doctype html><html lang="id"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WHY? · Laporan akhir kinerja HTTP</title>
@@ -33,12 +34,15 @@ code{overflow-wrap:anywhere}p{max-width:90ch}
 @media print{body{padding:0;background:white}article{padding:8px}table{font-size:10px}th,td{padding:4px}.chart,table{break-inside:avoid}}
 </style><header><small>WHY? &nbsp; / &nbsp; STQA &nbsp; / &nbsp; GRAFANA k6</small>
 <h1>Laporan akhir kinerja HTTP</h1>
-<p>18 skenario · Bab 6 Performance Testing Fundamentals · Bab 7 Advanced Performance Testing</p>
+<p>${count} skenario · Bab 6 Performance Testing Fundamentals · Bab 7 Advanced Performance Testing</p>
+<a href="#riwayat">Hasil PERF-01–17</a> · <a href="${prefix}final.json">JSON gabungan</a>
+</header>${additions}
+${endurance ? `<article>
 <h2>PERF-18 &nbsp; ${status(tests['PERF-18'])}</h2>
 <p>${fmt(soak.requests)} permintaan dalam 15 menit pada 5 VU. Sebanyak ${fmt(soak.successful)} respons valid,
 ${soak.errors} status HTTP di luar ekspektasi dan ${soak.invalid} cek gagal.</p>
-<a href="#riwayat">Hasil PERF-01–17</a> · <a href="${prefix}final.json">JSON gabungan</a> · <a href="${files}summary.json">JSON PERF-18</a>
-</header><article><h2>Ketahanan pada beban campuran</h2>
+<a href="${files}summary.json">JSON PERF-18</a>
+<h2>Ketahanan pada beban campuran</h2>
 <p>Empat worker PHP, Nginx, MySQL lokal dan data sedang. Sembilan tindakan dengan jeda satu detik.
 Acuan awal dan akhir masing-masing 45 detik menggunakan sesi yang sama. Login dan smoke diukur terpisah.</p>
 ${table(stages)}
@@ -52,7 +56,8 @@ Perubahan p95 gabungan ${fmt(c.latencyChangePct,1)}%, laju sukses ${fmt(c.rateCh
 <details><summary>Rincian per menit untuk diagnosis</summary>${table(minutes)}</details>
 <p>Penilaian menggunakan ketiga interval lima menit, gabungan 15 menit dan kedua acuan. Grafik per menit membantu menemukan perubahan singkat.</p>
 <small>ID eksekusi <code>${run}</code> · <a href="${files}resources.json">Sampel server</a> · <a href="${files}k6.json">Metrik k6 termasuk login</a></small>
-</article><article id="riwayat"><h2>Hasil historis Milestone 16–19</h2>
+</article>` : '<p>Data lokal PERF-18 belum tersedia.</p>'}
+<article id="riwayat"><h2>Hasil historis Milestone 16–19</h2>
 <p>Ringkasan dari eksekusi yang tercatat di MILESTONES.md. Hanya PERF-18 yang dijalankan pada Milestone 20. Pengulangan acuan tidak menambah jumlah skenario unik.</p>
 ${history.map(h => `<h3>Bab ${h.chapter} · ${h.ids} · ${h.title}</h3><p>${h.finding}</p>
 ${h.available.map(id => `<a href="${prefix}${id}/index.html">${h.runs.length === 1 ? 'Laporan' : ['Kecil','Sedang','Besar'][h.runs.indexOf(id)]}</a>`).join(' · ')}`).join('')}

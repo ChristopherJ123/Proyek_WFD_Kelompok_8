@@ -6,6 +6,9 @@ import { Trend, Rate, Gauge } from 'k6/metrics';
 const base = 'http://127.0.0.1:8792';
 const smoke = __ENV.MODE === 'smoke';
 const little = __ENV.MODE === 'little';
+const scaling = __ENV.MODE === 'scaling';
+const offset = scaling ? Number(__ENV.OFFSET) : 0;
+const count = scaling ? Number(__ENV.COUNT) : smoke ? 1 : little ? 10 : 50;
 const phases = JSON.parse(open(little ? './little.json' : __ENV.MODE === 'endurance' ? './endurance.json' : './capacity.json'));
 const stages = phases.flatMap(([, target, seconds]) => [
     { duration: '0s', target }, { duration: seconds + 's', target },
@@ -14,7 +17,9 @@ const start = new Gauge('capacity_start');
 const latency = new Trend('capacity_ms', true);
 const errors = new Rate('capacity_errors');
 export const options = {
-    scenarios: { capacity: smoke ? { executor: 'shared-iterations', vus: 1, iterations: 20 } : {
+    scenarios: { capacity: scaling ? {
+        executor: 'constant-vus', vus: count, duration: __ENV.SECONDS_RUN + 's', gracefulStop: '15s',
+    } : smoke ? { executor: 'shared-iterations', vus: 1, iterations: 20 } : {
         executor: 'ramping-vus', startVUs: phases[0][1], stages, gracefulRampDown: '15s', gracefulStop: '15s',
     } },
     setupTimeout: '180s', maxRedirects: 0,
@@ -26,7 +31,7 @@ export const options = {
 
 export function setup() {
     const accounts = [];
-    for (let i = 0; i < (smoke ? 1 : little ? 10 : 50); i++) {
+    for (let i = offset; i < offset + count; i++) {
         http.cookieJar().clear(base + '/');
         const form = http.get(base + '/login');
         if (form.headers['X-Performance-Run'] !== __ENV.RUN_ID) throw Error('Wrong test server');
@@ -38,6 +43,11 @@ export function setup() {
         accounts.push({ session: login.cookies.why_perf[0].value,
             csrf: decodeURIComponent(login.cookies['XSRF-TOKEN'][0].value) });
     }
+    if (scaling) {
+        const wait = Number(__ENV.START_MS) - Date.now();
+        if (wait < 0) throw Error('Missed synchronized start');
+        sleep(wait / 1000);
+    }
     return accounts;
 }
 
@@ -47,9 +57,9 @@ const mix = ['home','post','explore','vote','post','search','home','comment','po
 
 export default function (accounts) {
     const n = exec.scenario.iterationInTest;
-    const member = __VU - 1;
-    const account = accounts[member];
-    const op = mix[n % mix.length];
+    const member = offset + __VU - 1;
+    const account = accounts[__VU - 1];
+    const op = mix[(n + (offset ? 10 : 0)) % mix.length];
     const post = 51 + (Math.floor(n / mix.length) % 50);
     const detail = '/topics/Forum' + ((post - 1) % 50) + '/posts/' + post;
     const peer = '/messages/member' + (member + 50);
@@ -101,7 +111,7 @@ export default function (accounts) {
             break;
     }
     if (body) headers['X-XSRF-TOKEN'] = account.csrf;
-    if (n === 0) start.add(exec.scenario.startTime);
+    if (exec.scenario.iterationInTest === 0) start.add(exec.scenario.startTime);
     const elapsed = Date.now() - exec.scenario.startTime;
     const res = http.request(body ? 'POST' : 'GET', base + path, body, {
         cookies: { why_perf: account.session }, headers, tags: { name: op }, timeout: '12s',
@@ -114,7 +124,7 @@ export default function (accounts) {
     latency.add(res.timings.duration, {
         ...interval,
         op, kind: body ? 'write' : 'read', ok: String(ok), httpOK: String(statusOK),
-        second: String(Math.floor(elapsed / 1000)), actor: String(__VU),
+        second: String(Math.floor(elapsed / 1000)), actor: String(member + 1),
     });
     if (!ok && n < 100) console.error(op + ' status ' + res.status);
     if (!smoke) sleep(1);

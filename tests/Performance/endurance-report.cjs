@@ -31,9 +31,9 @@ const history = require('./performance-history.json').map(item => ({
     ...item,
     available: item.runs.filter(id => fs.existsSync(path.join(root, id, 'index.html'))),
 }));
-save(path.join(root, 'final.json'), { history, endurance: result });
+save(path.join(root, 'endurance.json'), result);
 const render = require('./performance-html.cjs');
 fs.writeFileSync(path.join(dir, 'index.html'), render(result, history, '../'));
-fs.writeFileSync(path.join(root, 'final.html'), render(result, history, ''));
+require('./final-report.cjs')(root);
 console.log(JSON.stringify({ tests: result.tests, requests: soak.requests, comparisons }));
 if (!pass) process.exitCode = 1;

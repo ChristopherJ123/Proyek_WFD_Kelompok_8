@@ -6,6 +6,7 @@ param(
     [switch]$Capacity,
     [switch]$Endurance,
     [switch]$LittleLaw,
+    [switch]$Scaling,
     [ValidateSet('small','medium','large')][string]$Volume,
     [switch]$RefreshStats,
     [string]$Nginx = 'C:/laragon/bin/nginx/nginx-1.22.0/nginx.exe',
@@ -24,8 +25,8 @@ $envs = @{ PERF_RUN = $id; XDEBUG_MODE = 'off' }
 $envs.PERF_VOLUME = ''
 $envs.PERF_TRANSACTIONS = ''
 $envs.PERF_CAPACITY = ''
-if ($Endurance -or $LittleLaw) {
-    if ($Capacity -or ($Endurance -and $LittleLaw)) { throw 'Choose only one mixed workload profile' }
+if ($Endurance -or $LittleLaw -or $Scaling) {
+    if ($Capacity -or ($Endurance -and $LittleLaw) -or ($Scaling -and ($Endurance -or $LittleLaw))) { throw 'Choose only one mixed workload profile' }
     $Capacity = $true
 }
 if ($Capacity) {
@@ -123,6 +124,10 @@ try {
         return
     }
     $post = Get-Content "$work/post"
+    if ($Scaling) {
+        & "$PSScriptRoot/scaling.ps1" -K6 $K6 -RunId $id -Processes (@($mysql,$server) + $workers) -SmokeOnly:$SmokeOnly
+        return
+    }
     if ($Capacity) {
         & "$PSScriptRoot/capacity.ps1" -K6 $K6 -RunId $id -Processes (@($mysql,$server) + $workers) -SmokeOnly:$SmokeOnly -Endurance:$Endurance -LittleLaw:$LittleLaw
         return

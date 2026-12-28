@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–21 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–22 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
 
-[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -13,7 +13,7 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
-**Kinerja HTTP dihitung terpisah.** Ada 268 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 21 skenario k6. Buka [laporan PERF-01–18](reports/performance/final.html) dan [laporan Little’s Law PERF-19–21](reports/performance/little.html). Pada empat worker, [baseline](reports/performance/baseline-workers.html) lulus pada 8 dari 9 pengukuran. Seluruh 72 kombinasi [beban dan volume](#pengaruh-persiapan-data) lulus setelah statistik tabel diperbarui. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada [uji kapasitas](#milestone-19), stress dan lonjakan gagal karena latensi.
+**Kinerja HTTP dihitung terpisah.** Ada 272 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 25 skenario k6. Buka [laporan akhir PERF-01–25](reports/performance/final.html) dan [laporan Little’s Law PERF-19–21](reports/performance/little.html). Pada empat worker, [baseline](reports/performance/baseline-workers.html) lulus pada 8 dari 9 pengukuran. Seluruh 72 kombinasi [beban dan volume](#pengaruh-persiapan-data) lulus setelah statistik tabel diperbarui. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada [uji kapasitas](#milestone-19), stress dan lonjakan gagal karena latensi.
 
 ## Alur demo
 
@@ -44,7 +44,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
 | Bab 6 · Performance Testing Fundamentals | 16 dan 21 | [Smoke dan baseline](tests/Performance/scenario.js), [Little’s Law](tests/Performance/little.json) | 6 |
-| Bab 7 · Advanced Performance Testing | 17–20 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js) dan [ketahanan](tests/Performance/endurance.json) | 15 |
+| Bab 7 · Advanced Performance Testing | 17–20 dan 22 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js), [ketahanan](tests/Performance/endurance.json) dan [distribusi beban](tests/Performance/scaling.json) | 19 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -208,7 +208,7 @@ Materi kuliah menggunakan [Locust](https://docs.locust.io/en/stable/writing-a-lo
 | Rata-rata, median dan p95 | Rata-rata dipakai untuk Little’s Law. Median menunjukkan titik tengah. Sekitar 95% durasi berada pada atau di bawah p95. |
 | Throughput | Jumlah permintaan selesai dibagi lama pengamatan. Bedakan dari laju respons valid dan jumlah iterasi karena satu iterasi bisa memuat beberapa permintaan. |
 | Tingkat kegagalan HTTP dan cek | Status HTTP yang diharapkan belum menjamin isi benar. Cocokkan kedua metrik dengan ambang. |
-| CPU dan memori | Membantu menelusuri keterbatasan sumber daya. Sampel server mencakup Nginx, PHP dan MySQL. CPU proses k6 belum dicatat. |
+| CPU dan memori | Membantu menelusuri keterbatasan sumber daya. Sampel server mencakup Nginx, PHP dan MySQL. Milestone 22 juga mengukur setiap proses k6 secara terpisah. |
 
 ## Milestone 16
 
@@ -298,7 +298,7 @@ node tests/Performance/little-report.cjs reports/performance/ID_EKSEKUSI
 
 ## Bab 7 — Advanced Performance Testing
 
-PERF-04–18 menguji pengaruh ukuran data, jumlah pengguna serentak, dan lamanya beban. Saat demo, bandingkan [konsistensi transaksi](#milestone-18), [waktu pemulihan setelah lonjakan](#milestone-19), dan [kestabilan selama 15 menit](#milestone-20). Respons yang benar tetap dapat melewati batas waktu yang ditargetkan.
+PERF-04–18 dan PERF-22–25 menguji pengaruh ukuran data, jumlah pengguna serentak, lamanya beban, dan jumlah proses pembangkit beban. Saat demo, bandingkan [konsistensi transaksi](#milestone-18), [waktu pemulihan setelah lonjakan](#milestone-19), dan [kestabilan selama 15 menit](#milestone-20). Respons yang benar tetap dapat melewati batas waktu yang ditargetkan.
 
 ## Milestone 17
 
@@ -512,10 +512,69 @@ Gunakan prasyarat Milestone 17. Dari PowerShell 7.4 atau lebih baru, jalankan pe
 
 Tambahkan `-SmokeOnly` jika hanya ingin memeriksa 20 tindakan awal. Runner menyiapkan lingkungan terisolasi, memperbarui statistik tabel, dan memeriksa empat worker. Login dan smoke dikecualikan dari pengukuran. Setelah pengukuran lengkap, runner menghasilkan laporan sebelum mengembalikan kode gagal jika ambang terlewati.
 
-[JSON gabungan](reports/performance/final.json) dan [HTML](reports/performance/final.html) memuat hasil PERF-18 terbaru serta [ringkasan historis PERF-01–17](tests/Performance/performance-history.json). Hanya PERF-18 yang dijalankan oleh perintah di atas. Tautan laporan lama ditampilkan jika berkas tersedia secara lokal. Untuk membuat ulang laporan dari data tersimpan, ganti `ID_EKSEKUSI` dengan nama direktori hasil.
+[JSON gabungan](reports/performance/final.json) dan [HTML](reports/performance/final.html) memuat hasil PERF-18, laporan Milestone 21 dan 22 yang tersedia secara lokal, serta [ringkasan historis PERF-01–17](tests/Performance/performance-history.json). Hanya PERF-18 yang dijalankan oleh perintah di atas. Tautan laporan lama ditampilkan jika berkas tersedia secara lokal. Untuk membuat ulang laporan dari data tersimpan, ganti `ID_EKSEKUSI` dengan nama direktori hasil.
 
 ```powershell
 node tests/Performance/endurance-report.cjs reports/performance/ID_EKSEKUSI
+```
+
+## Milestone 22
+
+**Bab 7 · Scaling Performance Testing dan Distributed Execution.** Apakah penguji masih mampu menghasilkan beban saat waktu respons meningkat? Untuk demo, buka [laporan akhir](reports/performance/final.html) atau [rincian PERF-22–25](reports/performance/scaling.html). Bandingkan jumlah proses k6 pada total VU yang sama.
+
+### Koordinator, pembangkit beban dan server
+
+```text
+PowerShell ── jadwal mulai dan pembagian akun
+    ├── k6 worker-0 ──┐
+    └── k6 worker-1 ──┴── HTTP → Nginx → 4 worker PHP → MySQL
+         ↓ sampel dari setiap proses k6
+       Node.js → laporan HTML dan JSON
+```
+
+Dalam contoh Locust di kelas, master mengatur worker dan mengumpulkan statistik. Di sini [PowerShell](tests/Performance/scaling.ps1) meluncurkan satu atau dua proses k6 tanpa antarmuka grafis. Semua permintaan beban berasal dari k6. [Node.js](tests/Performance/scaling-report.cjs) menggabungkan data setelah pengujian selesai. Empat worker PHP menangani permintaan di sisi aplikasi. Seluruh proses berjalan di satu komputer sehingga eksperimen ini memperagakan distribusi lokal. Pengujian lintas mesin dan dasbor master langsung belum dicakup.
+
+| Kasus | Profil | Proses k6 | Pembagian akun aktif |
+|---|---|---:|---|
+| PERF-22 | Beban 10 VU | 1 | member0–9 |
+| PERF-23 | Beban 10 VU | 2 | member0–4 dan member5–9 |
+| PERF-24 | Stress 50 VU | 1 | member0–49 |
+| PERF-25 | Stress 50 VU | 2 | member0–24 dan member25–49 |
+
+Setiap kasus memakai empat worker PHP, data sedang dan sembilan tindakan PERF-14 dengan jeda satu detik. Proses kedua memulai urutan tindakan dari posisi berbeda untuk mengurangi pengulangan tindakan bersamaan. Setelah login, proses menunggu jadwal yang sama. Setiap konfigurasi berjalan 40 detik dengan tambahan waktu penyelesaian hingga 15 detik. Pengujian berurutan memakai satu basis data terisolasi. Perubahan data dan cache dapat memengaruhi tahap berikutnya.
+
+- **Koordinasi** lulus jika setiap proses memakai seluruh jatah VU sesuai rentang akun, waktu mulai setiap proses berjarak maksimal satu detik dari jadwal dan selisih antarproses maksimal 500 ms. Ini adalah toleransi praktikum.
+- **Kinerja** memakai ambang Milestone 19. p95 baca harus di bawah 1.000 ms dan tulis di bawah 1.500 ms. Kegagalan HTTP harus di bawah 1%, seluruh cek respons harus lulus dan sembilan tindakan harus terwakili. Kasus hanya lulus jika koordinasi dan kinerja memenuhi target.
+- **Agregasi** menggunakan sampel mentah semua proses untuk menghitung p95. RPS dihitung dari seluruh permintaan yang dimulai selama 40 detik dibagi 40, termasuk permintaan yang selesai pada masa tenggang. Login dan smoke dikecualikan. Saat sistem lambat, bandingkan angka ini dengan latensi dan kegagalan HTTP.
+- **Sumber daya** diambil sekitar sekali per detik selama beban aktif. CPU setiap proses k6 dan kelompok server dinormalisasi terhadap semua prosesor logis. Memori memakai jumlah working set. Koordinator menghentikan pengujian jika CPU gabungan melebihi 90% atau memori gabungan melebihi 4 GiB selama sepuluh sampel berurutan.
+
+### Hasil distribusi lokal
+
+**Dua kasus lulus dan dua gagal.** Semua 1.428 cek respons lulus tanpa kesalahan HTTP. Koordinasi berhasil pada keempat konfigurasi. Selisih waktu mulai kedua proses k6 sebesar 1 ms pada PERF-23 dan 15 ms pada PERF-25.
+
+| Kasus | Proses × VU | Permintaan | RPS | p95 baca / tulis (ms) | p95 gabungan (ms) | CPU k6 total / server | Hasil |
+|---|---|---:|---:|---:|---:|---:|---|
+| PERF-22 | 1 × 10 | 291 | 7,275 | 620 / 489 | 608 | 0,27% / 18,49% | Lulus |
+| PERF-23 | 2 × 5 | 281 | 7,025 | 746 / 458 | 735 | 0,22% / 19,45% | Lulus |
+| PERF-24 | 1 × 50 | 415 | 10,375 | 7.637 / 4.688 | 7.567 | 0,39% / 27,74% | Gagal |
+| PERF-25 | 2 × 25 | 441 | 11,025 | 5.209 / 5.433 | 5.242 | 0,16% / 27,41% | Gagal |
+
+**Interpretasi untuk demo.** Pada 10 VU, RPS turun 3,44% dan p95 gabungan naik 20,90% saat memakai dua proses. Pada 50 VU, RPS naik 6,27% dan p95 gabungan turun 30,72%, tetapi p95 tulis justru meningkat. Kedua konfigurasi 50 VU melampaui ambang baca dan tulis.
+
+CPU rata-rata seluruh proses k6 kurang dari 0,40% dari kapasitas 12 prosesor logis pada setiap kasus. Sampel ini tidak menunjukkan saturasi CPU penguji. Satu pengukuran per konfigurasi pada satu komputer belum cukup untuk menentukan penyebab perlambatan atau menyimpulkan bahwa dua proses selalu lebih cepat. Untuk mengisolasi pengaruh mesin penguji, ulangi setiap pasangan beberapa kali dengan urutan bergantian, kondisi awal data yang sama dan mesin pembangkit beban terpisah.
+
+### Menjalankan uji distribusi
+
+Gunakan prasyarat Milestone 17. Tambahkan `-SmokeOnly` untuk memeriksa 20 tindakan awal saja. Eksekusi penuh menjalankan empat kasus sebelum menilai ambang. Jika ada kegagalan ambang, laporan tetap dibuat dan runner mengembalikan kode keluar 1.
+
+```powershell
+./tests/Performance/run.ps1 -Scaling
+```
+
+Untuk membuat ulang laporan tanpa mengirim permintaan, ganti `ID_EKSEKUSI` dengan nama direktori hasil. [JSON distribusi](reports/performance/scaling.json) memuat rincian per proses. [JSON akhir](reports/performance/final.json) menggabungkannya dengan ringkasan historis dan hasil lokal Milestone 20–21 yang tersedia.
+
+```powershell
+node tests/Performance/scaling-report.cjs reports/performance/ID_EKSEKUSI
 ```
 
 ## Temuan
