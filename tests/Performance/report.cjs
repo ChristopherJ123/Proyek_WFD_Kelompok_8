@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const folder = path.resolve(process.argv[2]);
+const multi = fs.existsSync(path.join(folder, 'workers.json'));
 const files = fs.readdirSync(folder).filter(f => /^(smoke|baseline-[123])-PERF-0[123]\.json$/.test(f));
 if (![3, 12].includes(files.length)) throw Error('Hasil k6 belum lengkap');
 const rows = files.map(file => {
@@ -46,11 +47,11 @@ ${section('Smoke · satu operasi per skenario', rows.filter(r => r.mode === 'smo
 ${baseline.length ? section('Baseline · 30 detik per putaran', baseline) : ''}
 <p>Ambang p95 hanya berlaku untuk baseline. PERF-01 di bawah 1.500 ms untuk seluruh alur.
 PERF-02 dan PERF-03 masing-masing di bawah 1.000 ms. Jeda satu detik setiap iterasi baseline memengaruhi laju permintaan.</p>
-<p>Server PHP satu proses. Hasil ini tidak mengukur kapasitas serentak atau waktu render browser.</p></html>`);
+<p>${multi ? 'Nginx dan 4 worker PHP FastCGI' : 'Server PHP satu proses'}. Hasil ini tidak mengukur kapasitas serentak atau waktu render browser.</p></html>`);
 // Keep a stable demo link to the last complete run, even after a smoke-only run.
 const id = path.basename(folder);
 if (baseline.length === 9 && /^[0-9a-f]{32}$/.test(id)) {
     const html = fs.readFileSync(path.join(folder, 'index.html'), 'utf8');
-    fs.writeFileSync(path.join(folder, '..', 'index.html'), html.replaceAll('href="', 'href="' + id + '/'));
+    fs.writeFileSync(path.join(folder, '..', multi ? 'baseline-workers.html' : 'index.html'), html.replaceAll('href="', 'href="' + id + '/'));
 }
 console.log(path.join(folder, 'index.html'));

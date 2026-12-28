@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 $root = dirname(__DIR__, 2);
 $id = getenv('PERF_RUN');
-if (!in_array(PHP_SAPI, ['cli', 'cli-server'], true) || !preg_match('/^[a-f0-9]{32}$/D', $id)) {
+if (!in_array(PHP_SAPI, ['cli', 'cli-server', 'cgi-fcgi'], true) || !preg_match('/^[a-f0-9]{32}$/D', $id)) {
     throw new RuntimeException('Use run.ps1');
 }
 $runtime = __DIR__.'/.runtime/'.$id;
@@ -53,8 +53,13 @@ if (PHP_SAPI === 'cli') {
     if ($kernel->call('migrate', ['--force' => true]) !== 0) {
         throw new RuntimeException($kernel->output());
     }
-    require __DIR__.'/seed.php';
+    if (getenv('PERF_VOLUME')) {
+        require __DIR__.'/volume.php';
+    } else {
+        require __DIR__.'/seed.php';
+    }
     exit;
 }
 header('X-Performance-Run: '.$id);
+header('X-Performance-Worker: '.getmypid());
 $app->handleRequest(Request::capture());

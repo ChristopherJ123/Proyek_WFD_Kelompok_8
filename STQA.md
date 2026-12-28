@@ -1,18 +1,19 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–16 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP dengan satu pengguna virtual.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–17 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 10 pengguna virtual.
 
-[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Kinerja HTTP](#milestone-16) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Uji beban dan volume](#milestone-17) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
 | Pest | Unit, isolasi, dan regresi HTTP | 129 | 126 | 3 | [Hasil regresi](reports/combined/regression.xml) |
 | Behat | Integrasi dengan BDD | 37 | 35 | 2 | [Laporan BDD](reports/bdd/index.html) |
 | Playwright | Antarmuka web di Chromium | 81 | 77 | 4 | [Laporan browser](reports/playwright/html/index.html) |
-| Grafana k6 | Smoke dan baseline, satu hitungan per skenario unik | 3 | 3 | 0 | [Laporan kinerja](reports/performance/index.html) |
-| **Total** | **Milestone 1–16** | **250** | **241** | **9** | **6 defect** |
+| **Total pengujian fungsional** | **Milestone 1–15** | **247** | **238** | **9** | **6 defect** |
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
+
+**Kinerja HTTP dihitung terpisah.** Ada 255 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 8 skenario k6. Pada empat worker, [baseline](reports/performance/baseline-workers.html) memenuhi ambang pada 8 dari 9 pengukuran. [Uji beban dengan statistik tabel yang diperbarui](reports/performance/comparison.html) lulus untuk 72 dari 72 kombinasi. Lihat [hasil awal sebelum pembaruan statistik](#pengaruh-persiapan-data) untuk kegagalan yang juga perlu dijelaskan saat demo.
 
 ## Alur demo
 
@@ -40,7 +41,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
-| Performance Testing · Grafana k6 | 16 | [Skenario HTTP](tests/Performance/scenario.js) | 3 |
+| Performance Testing · Grafana k6 | 16–17 | [Baseline](tests/Performance/scenario.js) dan [uji beban serta volume](tests/Performance/load.js) | 8 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -216,6 +217,84 @@ Gunakan PowerShell 7.4 atau lebih baru dari direktori utama. Siapkan dependensi 
 [Seeder](tests/Performance/seed.php) menyiapkan 20 pengguna, 10 topik, 200 postingan, 500 komentar dan 1.000 suara. Server PHP satu proses dan MySQL lokal berhenti setelah pengujian. Data, kredensial sementara, dan log di `tests/Performance/.runtime/<id>/` hanya untuk mesin lokal. Jangan bagikan folder itu.
 
 Setiap eksekusi menyimpan JSON k6 per skenario dan putaran, `summary.json`, serta `index.html` di `reports/performance/<id>/`. [Pembuat laporan](tests/Performance/report.cjs) memperbarui tautan demo setelah eksekusi lengkap. Eksekusi smoke saja mempertahankan laporan lengkap terakhir. Git mengabaikan hasil lokal.
+
+## Milestone 17
+
+**Uji beban dan volume data.** Pertanyaan untuk demo adalah apakah waktu respons berubah saat lebih banyak pengguna membaca forum, dan apakah dampaknya sama ketika data bertambah. Bandingkan kolom dalam satu laporan untuk melihat pengaruh beban, lalu bandingkan baris yang sama pada jumlah VU yang sama di tiga laporan untuk melihat pengaruh volume.
+
+### Lingkungan dan cara mengukur
+
+[Nginx](tests/Performance/nginx.conf) membagi permintaan ke empat proses PHP FastCGI di loopback pada port 9181–9184. Runner memeriksa empat PID yang dikembalikan Laravel terhadap PID yang diluncurkan sebelum menjalankan k6. Server HTTP tetap di port 8792 dan instans MySQL khusus uji di port 33816. Pengujian ulang PERF-01–03 memakai data asli Milestone 16, satu VU, dan tiga putaran 30 detik per skenario.
+
+| [Baseline empat worker](reports/performance/baseline-workers.html) | p95 putaran 1 | p95 putaran 2 | p95 putaran 3 | Ambang |
+|---|---:|---:|---:|---:|
+| PERF-01 · Login dan dashboard | **1.901 ms** | 1.240 ms | 1.161 ms | < 1.500 ms |
+| PERF-02 · Explore | 394 ms | 397 ms | 466 ms | < 1.000 ms |
+| PERF-03 · Detail postingan | 255 ms | 260 ms | 252 ms | < 1.000 ms |
+
+Ketiga smoke test dan seluruh 281 pemeriksaan HTTP serta isi lulus. Delapan dari sembilan pengukuran baseline memenuhi ambang. PERF-01 putaran pertama melampaui ambang meski autentikasi berhasil. Waktu itu mencakup tiga permintaan. Satu putaran yang lebih lambat belum cukup untuk menyimpulkan penyebabnya.
+
+[Seeder volume](tests/Performance/volume.php) menggunakan basis data baru untuk setiap ukuran. Jumlah topik dan postingan bertambah bersama sehingga masing-masing topik tetap berisi 20 postingan. Ukuran diskusi pendek dan panjang juga tetap. Pengujian ini mengukur dampak gabungan pertumbuhan data, bukan dampak satu tabel saja.
+
+| Data | Pengguna | Topik | Postingan | Komentar | Suara |
+|---|---:|---:|---:|---:|---:|
+| [Kecil](reports/performance/load-small.html) | 20 | 10 | 200 | 500 | 1.000 |
+| [Sedang](reports/performance/load-medium.html) | 100 | 50 | 1.000 | 3.000 | 5.000 |
+| [Besar](reports/performance/load-large.html) | 500 | 100 | 2.000 | 10.000 | 20.000 |
+
+[Skrip k6](tests/Performance/load.js) menjalankan delapan variasi dari lima skenario dalam satu campuran aktivitas baca. Setiap pengguna virtual (VU) memulai dari posisi berbeda dalam urutan yang sama dan menunggu satu detik setelah setiap permintaan. Setiap tahap memakai akun dan sesi tersendiri per VU. Login dilakukan saat persiapan, di luar metrik latensi dan jumlah permintaan baca yang dilaporkan.
+
+| ID | Operasi | Pemeriksaan isi |
+|---|---|---|
+| PERF-04 | Home | Semua 20 postingan berasal dari topik yang diikuti akun tersebut. |
+| PERF-05 | Popular | Semua topik pada halaman pertama sesuai genre pilihan akun. |
+| PERF-06 | Explore | Halaman acak berisi 20 tautan berbeda. Opsi Date menampilkan 20 judul terbaru dalam urutan yang benar. |
+| PERF-07 | Pencarian | Kata kunci yang cocok menghasilkan 20 judul relevan. Pencarian tanpa kecocokan tetap menampilkan wadah daftar kosong. |
+| PERF-08 | Detail diskusi | Isi postingan sesuai target dan jumlah komentar yang tampil tepat 2 atau 40. |
+
+Setelah smoke untuk delapan variasi, [runner beban](tests/Performance/load.ps1) menjalankan 1 VU selama 30 detik, 5 VU selama 45 detik, kemudian 10 VU selama 45 detik. Tiap variasi harus memiliki sampel, seluruh cek isi harus lulus, tingkat respons selain HTTP 200 harus di bawah 1%, dan p95 harus di bawah 1.000 ms. Satu variasi yang melewati batas membuat skenario terkait gagal pada kondisi tersebut. Sampel kecil menghasilkan p95 yang sensitif terhadap satu permintaan lambat.
+
+### Hasil uji beban dan volume
+
+Setelah statistik diperbarui, **1.529 permintaan baca** menghasilkan 0% kegagalan HTTP dan semua cek isi lulus. Seluruh 72 kombinasi memenuhi ambang (8 variasi × 3 tahap beban × 3 ukuran data). Angka ini tidak mencakup login dan smoke. Tabel berikut menampilkan p95 dalam milidetik pada 10 VU, dibulatkan ke milidetik terdekat.
+
+| Variasi | Kecil | Sedang | Besar |
+|---|---:|---:|---:|
+| PERF-04 · Home | 566 | 704 | 537 |
+| PERF-05 · Popular | 488 | 616 | 733 |
+| PERF-06 · Explore acak | 469 | 511 | 689 |
+| PERF-06 · Explore berdasarkan tanggal | 541 | 558 | 589 |
+| PERF-07 · Pencarian dengan hasil | 468 | 629 | 638 |
+| PERF-07 · Pencarian kosong | 329 | 339 | 552 |
+| PERF-08 · 2 komentar | 410 | 581 | 488 |
+| PERF-08 · 40 komentar | 736 | 859 | 843 |
+
+Untuk demo, bandingkan dua baris terakhir. Pada 10 VU, diskusi 40 komentar memiliki p95 lebih tinggi pada ketiga ukuran data. Nilai tertinggi adalah 859 ms pada data sedang. Tahap 1 VU hanya menghasilkan 2–3 sampel per variasi. Tiap kombinasi diuji dalam satu tahap sehingga hasil ini belum menetapkan kapasitas maksimum atau penyebab perlambatan.
+
+### Pengaruh persiapan data
+
+Pada eksekusi pertama setelah memasukkan data, **lima dari delapan permintaan smoke data besar mencapai batas waktu 12 detik**. Popular, Explore acak, kedua variasi pencarian, dan diskusi pendek tidak selesai tepat waktu. Runner menghentikan pengujian sebelum menambah beban. Pada data sedang, p95 Popular dan Explore acak pada 1 VU mencapai 2.303 ms dan 2.050 ms. [Catatan eksekusi awal](MILESTONES.md#catatan-milestone-17) menyimpan tautan ke bukti awal.
+
+Untuk perbandingan berikutnya, runner menjalankan `ANALYZE TABLE` sesudah memasukkan data ke tujuh tabel MySQL uji pada **semua ukuran**. Perintah ini memperbarui statistik yang dipakai MySQL untuk memilih rencana eksekusi. Kode aplikasi, indeks, kueri Laravel, batas waktu 12 detik, dan ambang p95 tetap sama. Pada pengulangan data besar, seluruh permintaan smoke selesai dalam 221–453 ms. Perbedaan ini layak ditelusuri lebih lanjut karena kondisi cache dan beban mesin juga dapat berubah antareksekusi.
+
+### Menjalankan Milestone 17
+
+Gunakan persiapan Milestone 16 dan pastikan `php-cgi.exe` tersedia di direktori PHP CLI. Lokasi bawaan Nginx adalah `C:/laragon/bin/nginx/nginx-1.22.0/nginx.exe` dan dapat diganti dengan parameter `-Nginx`. Jalankan perintah berikut satu per satu karena semua memakai port yang sama.
+
+```powershell
+# Ulangi smoke dan baseline PERF-01–03 pada empat worker
+./tests/Performance/run.ps1 -MultiWorker
+# Uji cepat seluruh variasi baru
+./tests/Performance/run.ps1 -Volume small -RefreshStats -SmokeOnly
+# Jalankan setiap ukuran secara terpisah
+./tests/Performance/run.ps1 -Volume small -RefreshStats
+./tests/Performance/run.ps1 -Volume medium -RefreshStats
+./tests/Performance/run.ps1 -Volume large -RefreshStats
+# Ganti ketiga ID dengan nilai Run dari masing-masing eksekusi lengkap
+node tests/Performance/compare.cjs ID_KECIL ID_SEDANG ID_BESAR
+```
+
+[Pembuat laporan](tests/Performance/load-report.cjs) menyimpan hasil tiap tahap di direktori eksekusi. Jika hanya ambang latensi yang terlewati, runner menyelesaikan tahap lain dan membuat laporan sebelum mengembalikan status gagal. Jika isi respons salah, hentikan evaluasi performa dan periksa JSON tahap tersebut. Hilangkan `-RefreshStats` untuk mengulang kondisi awal dengan pengaturan statistik bawaan. [Tabel perbandingan](reports/performance/comparison.html) memerlukan tiga eksekusi lengkap dengan metode persiapan yang sama.
 
 ## Temuan
 

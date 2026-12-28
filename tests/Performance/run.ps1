@@ -1,6 +1,10 @@
 #requires -Version 7.4
 param(
     [switch]$SmokeOnly,
+    [switch]$MultiWorker,
+    [ValidateSet('small','medium','large')][string]$Volume,
+    [switch]$RefreshStats,
+    [string]$Nginx = 'C:/laragon/bin/nginx/nginx-1.22.0/nginx.exe',
     [string]$MysqlBin = 'C:\laragon\bin\mysql\mysql-8.0.30-winx64\bin',
     [string]$K6 = "$PSScriptRoot/tools/k6-v2.4.0-windows-amd64/k6.exe"
 )
@@ -13,11 +17,26 @@ $secret = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 $admin = [guid]::NewGuid().ToString('N')
 $php = (Get-Command php).Source
 $envs = @{ PERF_RUN = $id; XDEBUG_MODE = 'off' }
+$envs.PERF_VOLUME = ''
 $mysql = $server = $null
+$workers = @()
+$ports = @(8792,33816)
+if ($Volume) {
+    $MultiWorker = $true
+    $envs.PERF_VOLUME = $Volume
+}
+if ($MultiWorker) {
+    $cgi = Join-Path (Split-Path $php) 'php-cgi.exe'
+    $envs.PHP_FCGI_MAX_REQUESTS = '0'
+    $ports += 9181..9184
+    foreach ($file in $Nginx,$cgi) {
+        if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" }
+    }
+}
 foreach ($file in $K6, "$MysqlBin/mysqld.exe", "$MysqlBin/mysqladmin.exe", "$root/vendor/autoload.php") {
     if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" }
 }
-foreach ($port in 8792,33816) {
+foreach ($port in $ports) {
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$port)
     try { $listener.Start() } finally { $listener.Stop() }
 }
@@ -51,10 +70,37 @@ try {
     if ($i -eq 40) { throw 'MySQL startup failed' }
     $setup = Start-Process $php -ArgumentList 'tests/Performance/server.php' -Environment $envs -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput "$work/setup.log" -RedirectStandardError "$work/setup.err"
     if ($setup.ExitCode -or !(Test-Path "$work/post")) { throw "Check $work/setup.log and setup.err" }
-    $server = Start-Process $php -ArgumentList '-S 127.0.0.1:8792 -t public tests/Performance/server.php' -Environment $envs -WindowStyle Hidden -PassThru -RedirectStandardError "$work/php.log"
+    if ($Volume -and $RefreshStats) {
+        # Only the isolated schema verified by server.php, after the seed transaction commits.
+        & "$MysqlBin/mysql.exe" @client --batch why_perf -e 'ANALYZE TABLE users,topics,posts,post_comments,user_votes,user_topic_following,user_genres' > "$reports/statistics.tsv"
+        if ($LASTEXITCODE -or (Select-String 'error' "$reports/statistics.tsv")) { throw 'Statistics refresh failed' }
+    }
+    if ($MultiWorker) {
+        New-Item -ItemType Directory -Path "$work/logs","$work/temp" | Out-Null
+        (Get-Content "$PSScriptRoot/nginx.conf" -Raw).Replace('@ROOT@',$root.Replace('\','/')) | Set-Content "$work/nginx.conf" -Encoding utf8NoBOM
+        foreach ($port in 9181..9184) {
+            $workers += Start-Process $cgi -ArgumentList "-b 127.0.0.1:$port" -Environment $envs -WindowStyle Hidden -PassThru -RedirectStandardError "$work/php-$port.log"
+        }
+        $server = Start-Process $Nginx -WorkingDirectory $work -ArgumentList '-p ./ -c nginx.conf' -WindowStyle Hidden -PassThru -RedirectStandardError "$work/nginx.log"
+        Start-Sleep -Seconds 2
+        $pids = foreach ($n in 1..4) {
+            $response = Invoke-WebRequest 'http://127.0.0.1:8792/login' -NoProxy -TimeoutSec 15
+            if ($response.Headers['X-Performance-Run'][0] -ne $id) { throw 'Wrong test server' }
+            [int]$response.Headers['X-Performance-Worker'][0]
+        }
+        if (Compare-Object $workers.Id $pids) { throw 'Worker verification failed' }
+        Write-Host "Verified PHP workers: $pids"
+        $pids | ConvertTo-Json | Set-Content "$reports/workers.json"
+    } else {
+        $server = Start-Process $php -ArgumentList '-S 127.0.0.1:8792 -t public tests/Performance/server.php' -Environment $envs -WindowStyle Hidden -PassThru -RedirectStandardError "$work/php.log"
+    }
     Start-Sleep -Seconds 1
     if ($server.HasExited) { throw "Check $work/php.log" }
     $post = Get-Content "$work/post"
+    if ($Volume) {
+        & "$PSScriptRoot/load.ps1" -K6 $K6 -RunId $id -Volume $Volume -SmokeOnly:$SmokeOnly
+        return
+    }
     $rounds = if ($SmokeOnly) { 0 } else { 3 }
     $failed = @()
     for ($round=0; $round -le $rounds; $round++) {
@@ -74,6 +120,9 @@ try {
     if ($failed.Count) { throw "Thresholds failed: $failed" }
 } finally {
     if ($server -and !$server.HasExited) { $server.Kill(); $server.WaitForExit() }
+    foreach ($worker in $workers) {
+        if (!$worker.HasExited) { $worker.Kill(); $worker.WaitForExit() }
+    }
     if ($mysql -and !$mysql.HasExited) {
         & "$MysqlBin/mysqladmin.exe" @client shutdown
         if (!$mysql.WaitForExit(10000)) { $mysql.Kill() }
