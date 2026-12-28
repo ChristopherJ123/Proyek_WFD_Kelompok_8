@@ -829,6 +829,8 @@ Continuous Integration (CI) memeriksa perubahan secara otomatis agar tim mendapa
 
 Tes unit service hanya dijalankan dalam job cakupan. Kedua job Pest mencakup 129 tes unik. Build frontend dihitung sebagai pemeriksaan terpisah. Pengulangan melalui CI tidak menambah total 247 tes fungsional dan 25 skenario kinerja. k6 tetap dijalankan pada lingkungan performa tersendiri.
 
+Pada eksekusi pertama, build Vite gagal dan Playwright belum menjalankan tes. Lockfile yang dibuat di Windows tidak memuat tiga paket biner Linux. Job frontend dan Playwright memasang paket Linux untuk Rollup, esbuild dan Lightning CSS sesuai versi pustaka induk setelah `npm ci`. Opsi `--no-save` mempertahankan konfigurasi dependensi proyek.
+
 ### Demo pipeline
 
 1. Buka [daftar eksekusi STQA CI](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/ci.yml). Pilih commit di `stqa-1`, lalu tunjukkan lima job dan statusnya.

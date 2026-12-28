@@ -63,7 +63,14 @@ jobs:
 
       - name: Pasang dependensi Vite
         if: matrix.suite == 'frontend' || matrix.suite == 'playwright'
-        run: npm ci
+        run: |
+          npm ci
+          # The Windows lockfile omits these optional Linux binaries.
+          npm install --no-save --ignore-scripts --no-audit --no-fund \
+            "@rollup/rollup-linux-x64-gnu@$(node -p "require('./node_modules/rollup/package.json').version")" \
+            "@esbuild/linux-x64@$(node -p "require('./node_modules/esbuild/package.json').version")" \
+            "lightningcss-linux-x64-gnu@$(node -p "require('./node_modules/lightningcss/package.json').version")"
+          node -e "require('rollup'); require('lightningcss'); require('esbuild').transformSync('1')"
 
       - name: Siapkan Chromium
         if: matrix.suite == 'playwright'
