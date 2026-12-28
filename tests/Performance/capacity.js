@@ -5,7 +5,8 @@ import { Trend, Rate, Gauge } from 'k6/metrics';
 
 const base = 'http://127.0.0.1:8792';
 const smoke = __ENV.MODE === 'smoke';
-const phases = JSON.parse(open(__ENV.MODE === 'endurance' ? './endurance.json' : './capacity.json'));
+const little = __ENV.MODE === 'little';
+const phases = JSON.parse(open(little ? './little.json' : __ENV.MODE === 'endurance' ? './endurance.json' : './capacity.json'));
 const stages = phases.flatMap(([, target, seconds]) => [
     { duration: '0s', target }, { duration: seconds + 's', target },
 ]);
@@ -14,7 +15,7 @@ const latency = new Trend('capacity_ms', true);
 const errors = new Rate('capacity_errors');
 export const options = {
     scenarios: { capacity: smoke ? { executor: 'shared-iterations', vus: 1, iterations: 20 } : {
-        executor: 'ramping-vus', startVUs: 5, stages, gracefulRampDown: '15s', gracefulStop: '15s',
+        executor: 'ramping-vus', startVUs: phases[0][1], stages, gracefulRampDown: '15s', gracefulStop: '15s',
     } },
     setupTimeout: '180s', maxRedirects: 0,
     thresholds: {
@@ -25,7 +26,7 @@ export const options = {
 
 export function setup() {
     const accounts = [];
-    for (let i = 0; i < (smoke ? 1 : 50); i++) {
+    for (let i = 0; i < (smoke ? 1 : little ? 10 : 50); i++) {
         http.cookieJar().clear(base + '/');
         const form = http.get(base + '/login');
         if (form.headers['X-Performance-Run'] !== __ENV.RUN_ID) throw Error('Wrong test server');
@@ -105,11 +106,13 @@ export default function (accounts) {
     const res = http.request(body ? 'POST' : 'GET', base + path, body, {
         cookies: { why_perf: account.session }, headers, tags: { name: op }, timeout: '12s',
     });
+    const interval = little ? { begin: String(elapsed), end: String(Date.now() - exec.scenario.startTime) } : {};
     const statusOK = res.status === expected;
     const ok = check(res, { [op]: r => statusOK && r.headers['X-Performance-Run'] === __ENV.RUN_ID
         && (body || r.body.includes('/logout"')) && valid(r) });
     errors.add(!ok);
     latency.add(res.timings.duration, {
+        ...interval,
         op, kind: body ? 'write' : 'read', ok: String(ok), httpOK: String(statusOK),
         second: String(Math.floor(elapsed / 1000)), actor: String(__VU),
     });

@@ -1,11 +1,11 @@
-param($K6, $RunId, $Processes, [switch]$SmokeOnly, [switch]$Endurance)
+param($K6, $RunId, $Processes, [switch]$SmokeOnly, [switch]$Endurance, [switch]$LittleLaw)
 $ErrorActionPreference = 'Stop'
 $dir = "reports/performance/$RunId"
 $script = 'tests/Performance/capacity.js'
 & $K6 run --quiet --no-usage-report -e "RUN_ID=$RunId" -e MODE=smoke --summary-export "$dir/preflight.json" $script
 if ($LASTEXITCODE) { throw 'Mixed workload preflight failed' }
 if ($SmokeOnly) { return }
-$mode = if ($Endurance) { 'endurance' } else { 'full' }
+$mode = if ($LittleLaw) { 'little' } elseif ($Endurance) { 'endurance' } else { 'full' }
 $arguments = "run --quiet --no-usage-report -e RUN_ID=$RunId -e MODE=$mode --out json=$dir/events.jsonl --summary-export $dir/k6.json $script"
 $test = Start-Process $K6 -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput "$dir/k6.log" -RedirectStandardError "$dir/k6.err"
 try {
@@ -37,7 +37,9 @@ try {
     $samples | ConvertTo-Json | Set-Content "$dir/resources.json"
 }
 if ($test.ExitCode -notin 0,99) { throw "Check $dir/k6.err" }
-if ($Endurance) {
+if ($LittleLaw) {
+    & node tests/Performance/little-report.cjs $dir
+} elseif ($Endurance) {
     & node tests/Performance/endurance-report.cjs $dir
 } else {
     & node tests/Performance/capacity-report.cjs $dir

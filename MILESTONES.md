@@ -26,6 +26,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 18 | Bab 7 | [Transaksi serentak](tests/Performance/transactions.js) dan [verifikasi MySQL](tests/Performance/verify.php) untuk PERF-09–13 |
 | 19 | Bab 7 | [Beban campuran, stress, lonjakan, dan pemulihan](tests/Performance/capacity.js) untuk PERF-14–17 |
 | 20 | Bab 7 | [Uji ketahanan PERF-18](tests/Performance/endurance.json) dan [laporan akhir PERF-01–18](reports/performance/final.html) |
+| 21 | Bab 6 | [Little’s Law PERF-19–21](tests/Performance/little.json), konsep Locust dan k6, parameter serta metrik |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -105,3 +106,13 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - PERF-18 menggunakan [jadwal ketahanan](tests/Performance/endurance.json) dan beban campuran PERF-14. Pertahankan 5 VU, jeda satu detik, empat worker PHP, dan data sedang dengan statistik MySQL yang diperbarui. Dua acuan 45 detik mengapit tiga interval lima menit tanpa reset data.
 - [Panduan demo](STQA.md#milestone-20) menjelaskan ambang dan cara menjalankan ulang. [Laporan akhir](reports/performance/final.html) dan [JSON gabungan](reports/performance/final.json) menggabungkan hasil PERF-18 dengan [ringkasan historis](tests/Performance/performance-history.json). Perbarui ringkasan beserta ID eksekusi jika pengukuran historis diganti.
 - Simpan direktori tiap eksekusi untuk reproduksi. [Pengolah metrik](tests/Performance/mixed-metrics.cjs) dipakai bersama Milestone 19. [Pembuat laporan](tests/Performance/endurance-report.cjs) menolak data yang tidak lengkap dan mengembalikan kode keluar 1 jika ambang gagal.
+
+## Catatan Milestone 21
+
+**PERF-19, PERF-20 dan PERF-21 lulus.** [Eksekusi 687a9139baec4cf6b064ef5bb3d60654](reports/performance/687a9139baec4cf6b064ef5bb3d60654/index.html) mencatat 47, 221 dan 449 respons selesai pada jendela 1, 5 dan 10 VU. Deviasi L terbesar 0,90% dan deviasi estimasi VU terbesar 1,43%, keduanya pada 5 VU. Seluruh 902 cek termasuk pemanasan dan penutup lulus tanpa kegagalan HTTP.
+
+[Bab 6](STQA.md#milestone-21) kini mencakup enam skenario unik, yaitu PERF-01–03 dan PERF-19–21. Bersama 15 skenario Bab 7 dan 247 tes fungsional, totalnya 268 kasus unik. Materi pengantar memetakan konsep Locust ke k6, membedakan parameter dan metrik, serta menjelaskan Little’s Law dan waktu respons interaktif.
+
+- Jalankan `./tests/Performance/run.ps1 -LittleLaw`. Runner memakai lingkungan uji terisolasi Milestone 19 dan satu proses k6. Tahap 1, 5 dan 10 VU masing-masing memiliki 60 detik pengukuran setelah pemanasan 10 detik dan sebelum penutup 5 detik.
+- [Skrip k6](tests/Performance/capacity.js) mencatat awal dan akhir setiap panggilan hanya dalam mode Little’s Law. [Pembuat laporan](tests/Performance/little-report.cjs) menghitung rata-rata panggilan aktif dari interval ini, membandingkannya dengan XW, lalu membandingkan X(W + 1) dengan target VU. Batas deviasi 5% merupakan pilihan praktikum untuk jendela pendek.
+- Simpan `events.jsonl`, `workers.json` dan `resources.json` untuk reproduksi. [Laporan HTML](reports/performance/little.html) dan [JSON](reports/performance/little.json) melengkapi laporan historis PERF-01–18. Eksekusi terdistribusi masih menjadi rencana Milestone 22.

@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–20 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–21 menguji aturan bisnis, integrasi, pengalaman pengguna di browser, dan kinerja HTTP hingga 50 pengguna virtual.
 
-[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -13,7 +13,7 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
-**Kinerja HTTP dihitung terpisah.** Ada 265 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 18 skenario k6. [Laporan akhir Bab 6 dan 7](reports/performance/final.html) merangkum hasil tiap kelompok. Pada empat worker, [baseline](reports/performance/baseline-workers.html) lulus pada 8 dari 9 pengukuran. Seluruh 72 kombinasi [beban dan volume](#pengaruh-persiapan-data) lulus setelah statistik tabel diperbarui. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada [uji kapasitas](#milestone-19), stress dan lonjakan gagal karena latensi.
+**Kinerja HTTP dihitung terpisah.** Ada 268 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 21 skenario k6. Buka [laporan PERF-01–18](reports/performance/final.html) dan [laporan Little’s Law PERF-19–21](reports/performance/little.html). Pada empat worker, [baseline](reports/performance/baseline-workers.html) lulus pada 8 dari 9 pengukuran. Seluruh 72 kombinasi [beban dan volume](#pengaruh-persiapan-data) lulus setelah statistik tabel diperbarui. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada [uji kapasitas](#milestone-19), stress dan lonjakan gagal karena latensi.
 
 ## Alur demo
 
@@ -43,7 +43,7 @@ php vendor/bin/pest tests/Unit/Services/VoteServiceTest.php
 | Bab 3 · Test Doubles dan Isolasi | 4–6 | [Unit/TestDoubles](tests/Unit/TestDoubles/), [Feature/TestDoubles](tests/Feature/TestDoubles/), [Feature/Patching](tests/Feature/Patching/) | 42 |
 | Bab 4 · Integrasi dengan BDD | 7–9 | [BDD/features](tests/BDD/features/) | 37 |
 | Bab 11 · Modern Browser Automation | 10–15 | [UI/specs](tests/UI/specs/) | 81 |
-| Bab 6 · Performance Testing Fundamentals | 16 | [Smoke dan baseline](tests/Performance/scenario.js) | 3 |
+| Bab 6 · Performance Testing Fundamentals | 16 dan 21 | [Smoke dan baseline](tests/Performance/scenario.js), [Little’s Law](tests/Performance/little.json) | 6 |
 | Bab 7 · Advanced Performance Testing | 17–20 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js) dan [ketahanan](tests/Performance/endurance.json) | 15 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
@@ -180,6 +180,36 @@ Buka [spesifikasi pesan dan notifikasi](tests/UI/specs/messaging.spec.ts) bersam
 
 Gunakan PERF-01–03 untuk membedakan **smoke** yang memeriksa apakah alur berfungsi dan **baseline** yang mengukur kinerja awal. Bandingkan jumlah permintaan, persentase kegagalan, dan p95 dengan target tiap alur. Milestone 17 mengulangi ketiga skenario ini pada empat worker sebagai pembanding.
 
+### Tujuan dan cara merancang pengujian
+
+Pengujian kinerja mengukur kecepatan, kapasitas, dan kestabilan aplikasi pada beban tertentu. Tentukan alur pengguna dan target lebih dahulu. Siapkan data yang dapat diulang, jalankan smoke, ukur baseline, lalu ubah satu parameter beban sambil menjaga parameter lain tetap sama. Periksa kebenaran respons sebelum menyimpulkan hasil. Halaman login setelah sesi kedaluwarsa bisa cepat tetapi tidak memenuhi tujuan membuka dashboard.
+
+### Locust dan implementasi k6
+
+Materi kuliah menggunakan [Locust](https://docs.locust.io/en/stable/writing-a-locustfile.html). Proyek menjalankan Grafana k6. Tabel ini memetakan konsep yang dapat ditunjukkan lewat [skrip beban campuran](tests/Performance/capacity.js).
+
+| Konsep Locust | Implementasi k6 | Kegunaan |
+|---|---|---|
+| `HttpUser` dan `self.client` | VU dan `http.request` | Menjalankan tindakan dengan sesi akun masing-masing |
+| `on_start` | `setup()` menyiapkan kumpulan sesi satu kali, lalu setiap VU memilih sesinya | Memisahkan biaya login dari pengukuran rutin |
+| `@task` dan bobot tugas | Fungsi utama dan urutan `mix` | Mengatur frekuensi tindakan. Skrip memakai urutan tetap per 20 tindakan |
+| `wait_time` | `sleep(1)` | Memberi jeda satu detik sesudah respons |
+| Jumlah pengguna dan laju penambahan pengguna | Target VU dan durasi transisi pada `ramping-vus` | Menentukan perubahan beban. PERF-19–21 menaikkan target secara langsung |
+| Validasi respons | `check()` dan ambang kelulusan | Memeriksa status, isi atau tujuan pengalihan, dan identitas server uji |
+
+### Parameter dan metrik
+
+**Parameter** adalah masukan eksperimen. Catat jumlah VU, durasi atau jumlah iterasi, jeda, proporsi tindakan, ukuran data, jumlah worker server, batas waktu permintaan, dan target kelulusan. Pada model tertutup, VU menunggu respons dan jeda sebelum mengirim permintaan berikutnya. Jika respons melambat, laju permintaan dapat turun walaupun jumlah VU tetap.
+
+**Metrik** adalah hasil pengamatan. Gunakan [referensi metrik k6](https://grafana.com/docs/k6/latest/using-k6/metrics/reference/) saat membaca JSON.
+
+| Metrik | Interpretasi |
+|---|---|
+| Rata-rata, median dan p95 | Rata-rata dipakai untuk Little’s Law. Median menunjukkan titik tengah. Sekitar 95% durasi berada pada atau di bawah p95. |
+| Throughput | Jumlah permintaan selesai dibagi lama pengamatan. Bedakan dari laju respons valid dan jumlah iterasi karena satu iterasi bisa memuat beberapa permintaan. |
+| Tingkat kegagalan HTTP dan cek | Status HTTP yang diharapkan belum menjamin isi benar. Cocokkan kedua metrik dengan ambang. |
+| CPU dan memori | Membantu menelusuri keterbatasan sumber daya. Sampel server mencakup Nginx, PHP dan MySQL. CPU proses k6 belum dicatat. |
+
 ## Milestone 16
 
 **Performance Testing dengan Grafana k6.** Buka [laporan HTML](reports/performance/index.html) berdampingan dengan [skrip k6](tests/Performance/scenario.js). Saat demo, tunjukkan perbedaan antara satu operasi pengguna dan satu permintaan HTTP.
@@ -224,6 +254,47 @@ Gunakan PowerShell 7.4 atau lebih baru dari direktori utama. Siapkan dependensi 
 [Seeder](tests/Performance/seed.php) menyiapkan 20 pengguna, 10 topik, 200 postingan, 500 komentar dan 1.000 suara. Server PHP satu proses dan MySQL lokal berhenti setelah pengujian. Data, kredensial sementara, dan log di `tests/Performance/.runtime/<id>/` hanya untuk mesin lokal. Jangan bagikan folder itu.
 
 Setiap eksekusi menyimpan JSON k6 per skenario dan putaran, `summary.json`, serta `index.html` di `reports/performance/<id>/`. [Pembuat laporan](tests/Performance/report.cjs) memperbarui tautan demo setelah eksekusi lengkap. Eksekusi smoke saja mempertahankan laporan lengkap terakhir. Git mengabaikan hasil lokal.
+
+## Milestone 21
+
+**Little’s Law.** Buka [laporan HTML](reports/performance/little.html) dan [JSON](reports/performance/little.json). Tujuan demo adalah menjelaskan mengapa 10 pengguna virtual tidak selalu menghasilkan 10 permintaan aktif bersamaan.
+
+- **L = X × W** menghubungkan rata-rata jumlah permintaan aktif (L), throughput dalam permintaan per detik (X), dan rata-rata waktu respons dalam detik (W) pada kondisi stabil. W memakai rata-rata durasi HTTP k6, bukan p95.
+- **N ≈ X × (W + Z)** memperkirakan jumlah pengguna pada siklus interaktif dengan satu permintaan per iterasi dan jeda Z sebesar satu detik. Waktu pemrosesan skrip di luar HTTP diabaikan. Lihat [Interactive Response Time Law](https://classes.engineering.wustl.edu/~jain/cse567-13/ftp/k_33ol.pdf#page=23).
+
+[Jadwal](tests/Performance/little.json) menjalankan 1, 5, lalu 10 VU pada empat worker PHP dan data sedang. Tiap tahap berlangsung 75 detik dengan pemanasan 10 detik, pengukuran 60 detik dan penutup 5 detik. Login dan smoke terpisah. Tiga tahap memakai data yang sama dan perubahan data tetap tersimpan sampai akhir eksekusi.
+
+[Pengolah hasil](tests/Performance/little-report.cjs) menghitung L terukur dengan menjumlahkan waktu setiap panggilan HTTP yang berada di dalam jendela pengamatan, lalu membaginya dengan 60 detik. X dan W memakai permintaan yang selesai dalam jendela itu. Permintaan yang melintasi batas jendela dan waktu tambahan di sisi klien dapat menyebabkan selisih kecil. Pengukuran ini mencerminkan panggilan aktif dari sisi klien, termasuk waktu menunggu.
+
+Deviasi absolut relatif dihitung dengan membagi selisih absolut dengan L terukur atau target VU, lalu mengalikannya dengan 100%. Batas praktikum untuk masing-masing deviasi adalah 5%. Cek respons harus lulus. Untuk permintaan yang dimulai dalam jendela, target VU dan kesembilan tindakan harus terwakili, p95 baca di bawah 1.000 ms dan p95 tulis di bawah 1.500 ms. Kesesuaian rumus dan kelulusan target latensi dinilai terpisah sebelum menetapkan hasil kasus.
+
+### Hasil Little’s Law
+
+**Ketiga kasus lulus.** Sebanyak 717 permintaan selesai dalam tiga jendela pengamatan. Jika pemanasan dan penutup disertakan, seluruh 902 cek lulus. Tidak ada kegagalan HTTP dari 922 permintaan termasuk 20 permintaan persiapan sesi. Smoke terpisah lulus 20 dari 20 cek.
+
+| Kasus | VU | Selesai | X (req/s) | W (ms) | L terukur | XW | Deviasi L | Estimasi VU | Deviasi VU |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| PERF-19 | 1 | 47 | 0,783 | 290,44 | 0,2276 | 0,2275 | 0,02% | 1,011 | 1,08% |
+| PERF-20 | 5 | 221 | 3,683 | 338,02 | 1,2563 | 1,2450 | 0,90% | 4,928 | 1,43% |
+| PERF-21 | 10 | 449 | 7,483 | 340,91 | 2,5342 | 2,5512 | 0,67% | 10,035 | 0,35% |
+
+**Contoh demo PERF-21.** Konversi 340,91 ms menjadi 0,34091 detik. Perkalian 7,483 × 0,34091 menghasilkan sekitar 2,55 permintaan aktif. Setelah memasukkan jeda satu detik, 7,483 × (0,34091 + 1) menghasilkan sekitar 10,03 pengguna. Sebagian besar waktu dalam siklus pengguna dihabiskan untuk menunggu tindakan berikutnya. Deviasi pada tabel dihitung sebelum pembulatan.
+
+Pada PERF-21 ada 445 permintaan yang dimulai dan 449 yang selesai dalam jendela pengamatan. Sebagian panggilan melewati batas jendela. Karena itu, jumlah sampel p95 berdasarkan waktu mulai dapat berbeda dari jumlah respons selesai untuk perhitungan X.
+
+### Menjalankan Little’s Law
+
+Gunakan prasyarat Milestone 17. Eksekusi penuh mencakup smoke. Tambahkan `-SmokeOnly` untuk memeriksa lingkungan saja.
+
+```powershell
+./tests/Performance/run.ps1 -LittleLaw
+```
+
+Untuk mengolah ulang data mentah tanpa menjalankan k6, ganti `ID_EKSEKUSI` dengan direktori hasil PERF-19–21.
+
+```powershell
+node tests/Performance/little-report.cjs reports/performance/ID_EKSEKUSI
+```
 
 ## Bab 7 — Advanced Performance Testing
 
