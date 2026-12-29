@@ -1,0 +1,74 @@
+name: STQA Temporary QA
+
+on:
+  push:
+    branches: [stqa-1]
+    paths:
+      - tests/CI/approved.json
+      - tests/CI/deploy.py
+      - .github/workflows/deploy-qa.yml
+  workflow_call:
+    inputs:
+      approved_digest:
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/stqa-1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, xml, curl, zip, pdo_sqlite, gd
+          coverage: none
+
+      - name: Tentukan sumber paket yang disetujui
+        id: source
+        env:
+          DIGEST: ${{ inputs.approved_digest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -n "$DIGEST" ]]; then
+            jq -n --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+              --arg commit "$GITHUB_SHA" --arg sha256 "$DIGEST" \
+              '{run:$run,attempt:$attempt,commit:$commit,sha256:$sha256}' > source.json
+          else
+            cp tests/CI/approved.json source.json
+          fi
+          run=$(jq -er '.run | select(test("^[0-9]+$"))' source.json)
+          attempt=$(jq -er '.attempt | select(test("^[0-9]+$"))' source.json)
+          sha=$(jq -er '.commit | select(test("^[a-f0-9]{40}$"))' source.json)
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$sha" \
+            '.head_branch == "stqa-1" and .head_sha == $sha and .event == "push" and .path == ".github/workflows/ci.yml"'
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "name=qa-approved-$sha-$attempt" >> "$GITHUB_OUTPUT"
+
+      - name: Unduh hanya artifact qa-approved
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ steps.source.outputs.name }}
+          path: approved
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run }}
+
+      - name: Deploy lokal, jalankan DEP-01 sampai DEP-06 dan bersihkan
+        run: python3 tests/CI/deploy.py approved source.json
+
+      - name: Simpan laporan deployment
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: deployment-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/deployment/
+          if-no-files-found: error
+          retention-days: 14

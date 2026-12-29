@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–27 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual, pemeriksaan kualitas kode, integrasi berkelanjutan dan penyiapan paket QA.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–28 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual, pemeriksaan kualitas kode, integrasi berkelanjutan penyiapan paket QA dan deployment sementara.
 
-[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [CI Bab 10](#milestone-25) · [Quality Gates](#milestone-26) · [Continuous Delivery](#milestone-27) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [CI Bab 10](#milestone-25) · [Quality Gates](#milestone-26) · [Continuous Delivery](#milestone-27) · [Deployment QA](#milestone-28) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -13,7 +13,7 @@ WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, me
 
 Angka di atas merangkum eksekusi terakhir yang dicatat untuk masing-masing alat. Setiap baris dataset atau contoh skenario dihitung satu kali. Tes bawaan Laravel tidak disertakan. **Sembilan pengujian gagal karena enam defect** yang muncul di beberapa tingkat pengujian. Lihat [rincian temuan](#temuan) untuk menelusuri hubungan tersebut.
 
-**Kinerja HTTP dihitung terpisah.** Ada 272 kasus dan skenario unik, terdiri dari 247 tes fungsional dan 25 skenario k6. Buka [laporan akhir PERF-01–25](reports/performance/final.html) dan [laporan Little’s Law PERF-19–21](reports/performance/little.html). Pada empat worker, [baseline](reports/performance/baseline-workers.html) lulus pada 8 dari 9 pengukuran. Seluruh 72 kombinasi [beban dan volume](#pengaruh-persiapan-data) lulus setelah statistik tabel diperbarui. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada [uji kapasitas](#milestone-19), stress dan lonjakan gagal karena latensi.
+**Kinerja HTTP dihitung terpisah.** Ada 278 kasus dan skenario unik, terdiri dari 247 tes fungsional, 25 skenario k6 dan [6 smoke test deployment](#milestone-28). Buka [laporan akhir PERF-01–25](reports/performance/final.html) dan [laporan Little’s Law PERF-19–21](reports/performance/little.html). Pada empat worker, [baseline](reports/performance/baseline-workers.html) lulus pada 8 dari 9 pengukuran. Seluruh 72 kombinasi [beban dan volume](#pengaruh-persiapan-data) lulus setelah statistik tabel diperbarui. Kelima [skenario transaksi](#milestone-18) lulus, termasuk verifikasi MySQL. Pada [uji kapasitas](#milestone-19), stress dan lonjakan gagal karena latensi.
 
 ## Alur demo
 
@@ -132,6 +132,7 @@ Pada [laporan Playwright](reports/playwright/html/index.html), cari ID kasus dan
 | Bab 9 · DevOps Fundamentals | 23–24 | [Lint lokal](tests/CI/lint.cjs) dan [GitHub Actions](.github/workflows/lint.yml) | Terpisah |
 | Bab 10 · Continuous Integration | 25–26 | [STQA CI](.github/workflows/ci.yml) dan [ringkasan JUnit](tests/CI/summarize.py) | Menjalankan ulang 247 tes |
 | Bab 10 · Continuous Delivery | 27 | [Paket kandidat QA](tests/CI/candidate.py) dan persetujuan manual | Terpisah |
+| Bab 10 · Deployment QA sementara | 28 | [Smoke test setelah deployment](tests/CI/deploy.py) | 6 |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -736,7 +737,7 @@ node tests/Performance/scaling-report.cjs reports/performance/ID_EKSEKUSI
 
 DevOps menghubungkan pengembangan dan pengoperasian aplikasi melalui tanggung jawab bersama, otomatisasi dan umpan balik. Di WHY?, satu perintah menjalankan pemeriksaan yang sama untuk seluruh tim. Dependensi yang dikunci membantu mengulang pemeriksaan. Laporan memperlihatkan lokasi dan aturan yang perlu ditinjau sebelum perubahan digabungkan.
 
-**Linting** memeriksa kode secara statis. Pemeriksaan sintaks PHP mendeteksi kesalahan penulisan yang menghalangi proses parsing. Pint menilai gaya kode. ESLint mencari pelanggaran aturan JavaScript dan TypeScript. Kompiler TypeScript memeriksa tipe, sedangkan Composer memvalidasi konfigurasi dependensi. Temuan ini dicatat terpisah dari 272 kasus STQA dan enam defect fungsional.
+**Linting** memeriksa kode secara statis. Pemeriksaan sintaks PHP mendeteksi kesalahan penulisan yang menghalangi proses parsing. Pint menilai gaya kode. ESLint mencari pelanggaran aturan JavaScript dan TypeScript. Kompiler TypeScript memeriksa tipe, sedangkan Composer memvalidasi konfigurasi dependensi. Temuan ini dicatat terpisah dari 278 kasus STQA dan enam defect fungsional.
 
 Milestone 23 memperkenalkan pemeriksaan lokal. [Milestone 24](#milestone-24) menjalankan perintah yang sama di GitHub Actions dan menyimpan HTML serta JSON sebagai artifact.
 
@@ -810,13 +811,13 @@ try {
 npm --prefix tests/CI run lint
 ```
 
-**Hasil lokal** sebanyak empat PASS dan tiga FAIL. actionlint lulus untuk satu workflow. Pint masih melaporkan 108 berkas dan ESLint menemukan satu pesan JavaScript serta satu TypeScript. Kode keluar 1 sesuai dengan temuan tersebut. Jika muncul ERROR atau laporan tidak terbentuk, periksa log instalasi dan alat sebelum menyimpulkan penyebab kegagalan. Pengulangan lint tidak menambah jumlah 272 kasus STQA.
+**Hasil lokal** sebanyak empat PASS dan tiga FAIL. actionlint lulus untuk satu workflow. Pint masih melaporkan 108 berkas dan ESLint menemukan satu pesan JavaScript serta satu TypeScript. Kode keluar 1 sesuai dengan temuan tersebut. Jika muncul ERROR atau laporan tidak terbentuk, periksa log instalasi dan alat sebelum menyimpulkan penyebab kegagalan. Pengulangan lint tidak menambah jumlah kasus STQA.
 
 ## Milestone 25
 
 ### Bab 10 — Continuous Integration
 
-Continuous Integration (CI) memeriksa perubahan secara otomatis agar tim mendapat umpan balik saat mengintegrasikan kode. [STQA CI](.github/workflows/ci.yml) berjalan untuk push ke `stqa-1` dan pull request yang menargetkan `stqa-1`. [STQA Lint](.github/workflows/lint.yml) dipanggil sebagai workflow yang dapat digunakan ulang sejak Milestone 26. Belum ada rilis atau deployment otomatis.
+Continuous Integration (CI) memeriksa perubahan secara otomatis agar tim mendapat umpan balik saat mengintegrasikan kode. [STQA CI](.github/workflows/ci.yml) berjalan untuk push ke `stqa-1` dan pull request yang menargetkan `stqa-1`. [STQA Lint](.github/workflows/lint.yml) dipanggil sebagai workflow yang dapat digunakan ulang sejak Milestone 26. Deployment QA sementara dibahas di [Milestone 28](#milestone-28).
 
 **Cara kerja.** GitHub Actions membuat lima job melalui matrix dengan `fail-fast: false`. Setiap job menggunakan runner Ubuntu 24.04 terpisah dan izin baca isi repository. Kegagalan satu kelompok tidak membatalkan kelompok lain. PHP 8.4 dan Composer menyiapkan Laravel. Node.js 22.18.0 digunakan untuk Playwright dan Vite. Pest dan Behat memakai SQLite di memori. Playwright menjalankan Chromium dengan satu worker dan database SQLite khusus di direktori runtime uji.
 
@@ -883,7 +884,7 @@ Continuous Delivery menyiapkan paket yang dapat ditinjau dan dipromosikan melalu
 
 **Isi dan validasi.** [Pembuat paket](tests/CI/candidate.py) mengambil sumber dari commit Git, termasuk kode aplikasi, konfigurasi, migrasi, tampilan, rute dan berkas publik. Composer memasang dependensi tanpa paket pengembangan di direktori sementara. ZIP menyertakan direktori runtime kosong. Berkas lingkungan, log, database lokal, unggahan pengguna, cache konfigurasi, laporan dan tes proyek dikecualikan. Paket memerlukan konfigurasi environment, kunci aplikasi dan database tersendiri sebelum digunakan.
 
-Validasi memeriksa integritas ZIP, berkas wajib, versi dependensi produksi, manifest Vite serta aset yang dirujuk. Runner mengekstrak paket ke direktori baru lalu menjalankan `php artisan --version`. Ini memeriksa apakah Laravel dapat dimuat. Pemeriksaan HTTP setelah deployment merupakan tahap terpisah. Jalankan `python tests/CI/test_candidate.py` untuk menguji lima aturan paket tanpa memasang aplikasi.
+Validasi memeriksa integritas ZIP, berkas wajib, versi dependensi produksi, manifest Vite serta aset yang dirujuk. Runner mengekstrak paket ke direktori baru lalu menjalankan `php artisan --version`. Ini memeriksa apakah Laravel dapat dimuat. Pemeriksaan HTTP setelah deployment dijalankan di Milestone 28. Jalankan `python tests/CI/test_candidate.py` untuk menguji lima aturan paket tanpa memasang aplikasi.
 
 ### Demo persetujuan manual
 
@@ -901,6 +902,48 @@ Get-Content SHA256SUMS
 5. Setelah persetujuan dan verifikasi berhasil, cocokkan checksum pada `qa-approved-<SHA>-<percobaan>` dengan kandidat awal. Kedua artifact meminta retensi 30 hari. Untuk memperbarui kandidat setelah perubahan, jalankan ulang seluruh pipeline agar nomor percobaan bukti konsisten.
 
 Aturan reviewer disimpan di [pengaturan environment GitHub](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/settings/environments), di luar Git. Environment ini hanya menerima branch `stqa-1`. Reviewer dapat menyetujui eksekusi yang dipicunya sendiri untuk demo. Admin tidak dapat melewati aturan. Saat memindahkan repository, siapkan kembali aturan ini sebelum mengaktifkan promosi QA.
+
+## Milestone 28
+
+### Bab 10 — Deployment otomatis ke lingkungan QA sementara
+
+Milestone 27 menghasilkan paket yang ditinjau manusia. Setelah persetujuan, langkah deployment QA berjalan otomatis. Proyek ini mendemonstrasikan mekanisme Continuous Deployment pada lingkungan sementara. Publikasi ke produksi tetap diblokir. Tidak ada URL aplikasi publik atau server yang terus berjalan setelah pengujian.
+
+**Paket yang diuji.** [Persetujuan Milestone 27](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/runs/52464981468) menghasilkan [artifact qa-approved](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/runs/52464981468/artifacts/18120363771) untuk commit aplikasi `4895458`. Commit workflow bisa lebih baru. [Identitas paket](tests/CI/approved.json) menyimpan SHA lengkap, nomor eksekusi, percobaan dan checksum ZIP aplikasi.
+
+### Dua cara memicu deployment
+
+1. **Paket yang sudah disetujui.** Push ke `stqa-1` yang mengubah `approved.json`, `deploy.py` atau `deploy-qa.yml` memicu [STQA Temporary QA](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/deploy-qa.yml). Workflow memeriksa sumber eksekusi di GitHub dan mengambil paket yang dirujuk. Jalur ini memungkinkan demo menggunakan persetujuan yang sudah ada.
+2. **Paket baru.** [STQA CI](.github/workflows/ci.yml) memanggil [workflow deployment](.github/workflows/deploy-qa.yml) setelah job persetujuan berhasil pada push ke `stqa-1`. Jalur ini memakai SHA, checksum dan artifact dari eksekusi baru. Pull request tidak menjalankan deployment. Persetujuan sebelumnya tidak berlaku untuk kandidat baru.
+
+Runner mengunduh `qa-approved` tanpa menjalankan Composer atau membangun ulang aset Vite. [Skrip deployment](tests/CI/deploy.py) memeriksa metadata, SHA-256, daftar berkas dan jumlah berkas sebelum mengekstrak ZIP. Skrip membuat kunci sementara, memigrasikan SQLite baru, menambahkan satu postingan uji dan membuka server PHP pada port lokal yang tersedia. Setelah tes, proses PHP dihentikan dan direktori sementara dihapus, termasuk saat assertion gagal.
+
+### Enam pemeriksaan setelah deployment
+
+| ID | Bukti kelulusan | Hasil lokal pada paket 4895458 |
+|---|---|---|
+| DEP-01 | Proses PHP menerima koneksi di loopback dan Artisan memuat Laravel 12.15.0 | PASS |
+| DEP-02 | GET `/up` menghasilkan HTTP 200 dengan teks `Application up` | PASS |
+| DEP-03 | GET `/login` menghasilkan HTTP 200 dan formulir POST berisi token CSRF, akun dan kata sandi | PASS |
+| DEP-04 | GET `/explore` menghasilkan HTTP 200 dan judul unik postingan uji muncul dalam daftar | PASS |
+| DEP-05 | CSS dan JavaScript dirujuk halaman login, dapat diunduh dan isinya cocok dengan berkas paket | PASS |
+| DEP-06 | Koneksi Laravel menunjuk SQLite sementara dan kueri mengembalikan judul postingan yang tepat | PASS |
+
+**Cara membaca hasil.** Buka Summary di GitHub atau unduh artifact `deployment-smoke-<run>-<percobaan>` dengan retensi 14 hari. Periksa `summary.md` dan `summary.json`. Kelulusan memerlukan enam PASS dan pembersihan berhasil. Jika pemeriksaan awal paket gagal, kasus yang belum dijalankan berstatus SKIP dan job gagal. Jika unduhan gagal, periksa ketersediaan artifact sebelum menganalisis aplikasi. Enam PASS tidak membuktikan enam defect lama sudah diperbaiki.
+
+### Reproduksi lokal tanpa build
+
+Siapkan Python 3.10 atau lebih baru dan PHP CLI 8.4 dengan PDO SQLite. Unduh ZIP luar `qa-approved` dari GitHub. Contoh PowerShell dari direktori utama ini memakai salinan yang telah diverifikasi saat Milestone 27. Sesuaikan lokasi unduhan bila perlu.
+
+```powershell
+$zip = Get-Item 'reports/delivery/verify-52464981468/qa-approved-4895458a3f9974394eab226ea4952e94866177e7-1.zip'
+$inputDir = Join-Path 'reports/delivery' ([guid]::NewGuid().ToString('N'))
+Expand-Archive -LiteralPath $zip.FullName -DestinationPath $inputDir
+python tests/CI/deploy.py $inputDir tests/CI/approved.json
+Get-Content reports/deployment/summary.md -Encoding UTF8
+```
+
+ZIP aplikasi di dalam unduhan harus tetap utuh untuk verifikasi. [Laporan lokal](reports/deployment/summary.md) dan [JSON](reports/deployment/summary.json) dihasilkan ulang setiap eksekusi. Jika artifact GitHub kedaluwarsa, gunakan salinan terverifikasi untuk demo lokal atau tunjuk paket lain yang sudah disetujui dengan metadata lengkap.
 
 ## Temuan
 

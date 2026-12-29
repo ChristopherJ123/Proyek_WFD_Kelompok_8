@@ -1,6 +1,6 @@
 # Naskah demo STQA · Forum WHY?
 
-**Durasi sekitar 25 menit** dengan laporan lengkap yang sudah disiapkan. Teks dalam blok kutipan dapat langsung diucapkan. Arahan **Buka**, **Jalankan**, dan **Tunjukkan** adalah catatan untuk presenter. Angka dalam naskah berasal dari eksekusi yang tercatat di [STQA.md](STQA.md). Jika hasil baru berbeda, sebutkan angka di layar dan pisahkan dari hasil sebelumnya.
+**Durasi sekitar 30 menit** dengan laporan lengkap yang sudah disiapkan. Teks dalam blok kutipan dapat langsung diucapkan. Arahan **Buka**, **Jalankan**, dan **Tunjukkan** adalah catatan untuk presenter. Angka dalam naskah berasal dari eksekusi yang tercatat di [STQA.md](STQA.md). Jika hasil baru berbeda, sebutkan angka di layar dan pisahkan dari hasil sebelumnya.
 
 | Menit | Bagian | Fokus di layar |
 |---|---|---|
@@ -11,7 +11,8 @@
 | 12–16 | [Bab 6](#bab-6) | Smoke k6 dan perhitungan Little’s Law |
 | 16–21 | [Bab 7](#bab-7) | Profil beban dan dua proses k6 |
 | 21–24 | [Bab 11](#bab-11) | Page Object, trace dan empat defect antarmuka |
-| 24–25 | [Penutup](#penutup) | Kesimpulan dan batas pengujian |
+| 24–29 | [Bab 9 dan 10](#bab-9-dan-10) | Lint, CI, keputusan rilis, persetujuan dan deployment QA |
+| 29–30 | [Penutup](#penutup) | Kesimpulan dan batas pengujian |
 
 ## Sebelum dosen hadir
 
@@ -30,7 +31,7 @@
 >
 > Saya mempertahankan perilaku aplikasi selama pengujian. Ketika hasil aktual berbeda dari yang diharapkan, saya biarkan tesnya gagal supaya temuannya bisa ditelusuri.
 >
-> Dari 247 tes fungsional, 238 lulus dan 9 gagal. Nanti saya tunjukkan mengapa sembilan kegagalan itu berasal dari enam defect. Saya juga menjalankan 25 skenario kinerja yang dihitung terpisah. Kita mulai dari tindakan sederhana. Apa yang seharusnya terjadi ketika pengguna menekan upvote dua kali?
+> Dari 247 tes fungsional, 238 lulus dan 9 gagal. Nanti saya tunjukkan mengapa sembilan kegagalan itu berasal dari enam defect. Saya juga menjalankan 25 skenario kinerja dan enam pemeriksaan setelah deployment. Kita mulai dari tindakan sederhana. Apa yang seharusnya terjadi ketika pengguna menekan upvote dua kali?
 
 ## Bab 2
 
@@ -208,6 +209,30 @@ npm --prefix tests/UI test -- --grep "UI-ANSWER-03|UI-NAV-08|UI-POST-03|UI-DM-08
 | [messaging.spec.ts](tests/UI/specs/messaging.spec.ts) · UI-NOTIF-07 | “Ini DEF-006. Bob memilih jawaban milik artist. Notifikasi semestinya menyebut Bob sebagai pemilih. Yang muncul justru artist, sehingga seolah-olah ia memilih jawabannya sendiri.” |
 
 > Jika saya memilih lima kasus tadi, hasil yang tercatat adalah satu lulus dan empat gagal. Pada eksekusi lengkap, 77 dari 81 tes browser lulus. Empat kegagalannya sama.
+
+## Bab 9 dan 10
+
+**Menit 24–25 · DevOps.** Buka [workflow lint](.github/workflows/lint.yml) dan [hasil lint lokal](reports/lint/index.html). Sorot langkah yang menjalankan `npm --prefix tests/CI run lint`.
+
+> Bagaimana tim mendapatkan umpan balik yang sama setiap kali mengirim perubahan? Kami menjalankan pemeriksaan yang sama di komputer pengembang dan GitHub Actions. PHP bisa lolos pemeriksaan sintaks tetapi gagal pada aturan format Pint. Saya mempertahankan temuannya agar kondisi proyek lama tetap bisa diaudit.
+
+**Menit 25–26 · Continuous Integration.** Tunjukkan [workflow CI](.github/workflows/ci.yml), [baseline](tests/CI/baseline.json) dan [hasil gate](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/runs/52462295179). Cari `fail-fast: false` dan **Evaluasi regresi**.
+
+> Job tes berjalan paralel. Ketika Pest menemukan defect, Playwright tetap berjalan dan laporan masing-masing diunggah. Di sini 238 tes lulus dan sembilan gagal. Kesembilan kegagalan sesuai dengan nama kasus dan pesan assertion yang sudah dicatat. Karena itu evaluasi regresi lulus, tetapi gate produksi tetap memblokir rilis.
+
+**Menit 26–27 · Continuous Delivery.** Buka [eksekusi yang disetujui](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/runs/52464981468). Tunjuk **Paket dan validasi QA**, **Persetujuan manual QA**, lalu artifact `qa-approved`.
+
+> Paket untuk QA boleh ditinjau dengan defect yang diketahui. Reviewer menyetujui kandidat untuk pengujian di environment stqa-qa. Setelah itu checksum diverifikasi ulang agar ZIP yang dipromosikan sama dengan yang diperiksa. Persetujuan ini hanya berlaku untuk kandidat tersebut.
+
+**Menit 27–29 · Deployment dan smoke test.** Buka [STQA Temporary QA](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/deploy-qa.yml), [identitas paket](tests/CI/approved.json) dan [deploy.py](tests/CI/deploy.py). Tunjuk `unpack`, `smoke` dan `finally`. Gunakan Summary di GitHub atau [laporan lokal](reports/deployment/summary.md).
+
+> Versi yang saya jalankan adalah commit aplikasi 4895458. Commit skrip deployment bisa berbeda. Saya mengambil ZIP yang sudah disetujui, memeriksa identitas dan SHA-256, lalu menjalankannya tanpa build ulang. Aplikasi memakai server lokal dan database SQLite sementara di runner.
+>
+> DEP-01 dan DEP-02 memeriksa apakah Laravel aktif dan endpoint kesehatan merespons. DEP-03 mencari formulir login serta token CSRF. Pada DEP-04, saya mencari judul postingan yang baru dibuat di halaman Explore. DEP-05 membandingkan isi CSS dan JavaScript lewat HTTP dengan berkas dalam paket. DEP-06 membaca postingan tadi melalui koneksi database Laravel.
+>
+> Keenam pemeriksaan lulus pada paket ini. Setelah tes, server dihentikan dan direktori sementara dihapus. Ini contoh deployment otomatis ke lingkungan QA setelah persetujuan. Kami tidak merilis aplikasi ke produksi.
+
+**Jika diminta menjalankan ulang**, gunakan [perintah lokal](STQA.md#reproduksi-lokal-tanpa-build) atau pilih **Re-run all jobs** pada eksekusi **STQA Temporary QA** yang memakai paket tersebut selama artifact masih tersedia. Tidak perlu menyetujui kandidat lain untuk mendemonstrasikan paket ini.
 
 ## Penutup
 

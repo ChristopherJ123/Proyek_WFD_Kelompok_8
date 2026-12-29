@@ -33,6 +33,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 25 | Bab 10 | [Continuous Integration](.github/workflows/ci.yml) untuk Pest, cakupan Xdebug, Behat, Playwright dan build Vite |
 | 26 | Bab 10 | [Quality gates](STQA.md#milestone-26), [baseline defect dan lint](tests/CI/baseline.json) serta laporan gabungan |
 | 27 | Bab 10 | [Continuous Delivery](STQA.md#milestone-27) dengan kandidat QA, validasi ZIP dan persetujuan manual |
+| 28 | Bab 10 | [Deployment QA sementara](.github/workflows/deploy-qa.yml) dan [enam smoke test](tests/CI/deploy.py) |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -167,3 +168,10 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - [Pengemasan](tests/CI/candidate.py) memasang dependensi produksi ke direktori sementara. [Lima tes kebijakan](tests/CI/test_candidate.py) dan uji ekstraksi lokal lulus dengan 75 paket Composer. Pengujian infrastruktur tidak menambah jumlah 272 kasus aplikasi.
 - Environment GitHub `stqa-qa` dibatasi pada branch `stqa-1` dengan reviewer `ChristopherJ123`. Persetujuan mandiri diperbolehkan untuk demo dan bypass admin dinonaktifkan. Pengaturan ini perlu dibuat ulang bila pindah repository.
 - [Panduan persetujuan](STQA.md#demo-persetujuan-manual) menjelaskan artifact kandidat, pemeriksaan SHA-256 dan keputusan manual. Gunakan hanya paket `qa-approved` yang sudah lolos verifikasi untuk tahap deployment QA berikutnya. Tidak ada deployment produksi pada Milestone 27.
+
+## Catatan Milestone 28
+
+- [Artifact 18120363771](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/runs/52464981468/artifacts/18120363771) berasal dari persetujuan commit aplikasi `4895458` pada `stqa-1`. [Identitas paket](tests/CI/approved.json) dipakai untuk menjalankan ulang pengujian tanpa build. Periksa SHA aplikasi pada laporan karena SHA workflow dapat berbeda.
+- [STQA Temporary QA](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/deploy-qa.yml) dapat menguji paket lama yang disetujui. Untuk paket baru, STQA CI memanggil workflow yang sama setelah persetujuan QA berhasil. Status produksi tetap terpisah.
+- Hasil lokal DEP-01–06 lulus seluruhnya. Paket Laravel 12.15.0 berhasil dijalankan pada loopback dengan SQLite sementara. Hasil lokal ada di [Markdown](reports/deployment/summary.md) dan [JSON](reports/deployment/summary.json). Simpan artifact laporan GitHub sebelum kedaluwarsa jika dibutuhkan saat presentasi.
+- Proyek kini memiliki 278 kasus unik, terdiri dari 247 tes fungsional, 25 skenario k6 dan 6 pemeriksaan deployment. Pengujian ulang paket yang sama tidak menambah jumlah kasus. Lihat [panduan teknis](STQA.md#milestone-28) dan [naskah demo](DEMO.md#bab-9-dan-10).

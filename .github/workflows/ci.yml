@@ -250,3 +250,15 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+  temporary-qa:
+    needs: [qa-candidate, approve-qa]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/stqa-1'
+      && needs.approve-qa.result == 'success' && needs.qa-candidate.outputs.digest != ''
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/deploy-qa.yml
+    with:
+      approved_digest: ${{ needs.qa-candidate.outputs.digest }}
