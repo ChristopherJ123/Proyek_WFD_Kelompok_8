@@ -31,6 +31,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 23 | Bab 9 | [DevOps Fundamentals dan linting lokal](STQA.md#milestone-23) dengan [laporan HTML](reports/lint/index.html) dan [JSON](reports/lint/summary.json) |
 | 24 | Bab 9 | [GitHub Actions](.github/workflows/lint.yml) untuk lint otomatis pada `stqa-1` dan unggahan artifact |
 | 25 | Bab 10 | [Continuous Integration](.github/workflows/ci.yml) untuk Pest, cakupan Xdebug, Behat, Playwright dan build Vite |
+| 26 | Bab 10 | [Quality gates](STQA.md#milestone-26), [baseline defect dan lint](tests/CI/baseline.json) serta laporan gabungan |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -150,5 +151,11 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - [STQA CI](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/ci.yml) berjalan pada push ke `stqa-1` dan PR menuju branch tersebut. Workflow lint Milestone 24 tetap terpisah. Lihat [panduan demo](STQA.md#milestone-25).
 - Lima job independen memisahkan 63 unit service dengan Xdebug, 66 tes Pest lainnya, 37 skenario Behat, 81 tes Chromium dan build frontend. Acuan sebelum CI adalah 238 lulus dan 9 gagal pada 6 defect. Build dan cakupan tidak dihitung sebagai kasus tambahan.
 - [Ringkasan](tests/CI/summarize.py) mengambil hasil aktual dari JUnit dan Clover. Laporan dan aset diunggah selama 14 hari, termasuk bukti tes yang gagal. Cocokkan hasil dengan commit dan nomor percobaan. Kegagalan alat, kasus hilang atau perubahan assertion perlu ditinjau tersendiri.
-- Status gagal tetap diteruskan ke GitHub Actions. Evaluasi otomatis terhadap daftar defect direncanakan untuk Milestone 26. Milestone 25 tidak mengubah aplikasi, assertion, atau konfigurasi deployment.
+- Status gagal tetap diteruskan ke GitHub Actions. Milestone 26 menambahkan evaluasi otomatis terhadap daftar defect. Milestone 25 tidak mengubah aplikasi, assertion, atau konfigurasi deployment.
 - Pada [eksekusi pertama](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/runs/52299784084), Vite gagal dan Playwright belum menghasilkan kasus uji. Runner Ubuntu memerlukan paket biner Linux yang tidak tercantum di lockfile Windows. Pemasangan tambahan dibatasi pada kedua job tersebut. Bedakan masalah persiapan ini dari kegagalan assertion.
+
+## Catatan Milestone 26
+
+- [Baseline](tests/CI/baseline.json) mengacu pada commit `f1f260e` dan [eksekusi Milestone 25](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/runs/52300423393). Inventaris berisi 247 kasus dan sembilan kegagalan untuk DEF-001–006. Acuan lint memakai berkas Git dengan LF, termasuk 107 berkas Pint dan dua pesan ESLint.
+- [STQA CI](.github/workflows/ci.yml) memanggil workflow lint untuk menggabungkan enam artifact masukan dalam satu eksekusi. [Evaluator](tests/CI/gate.py) menerbitkan Markdown dan JSON. Hasil regresi dipisahkan dari kesiapan rilis. Kegagalan asli tetap merah. Lihat [panduan demo](STQA.md#milestone-26).
+- Sembilan [tes kebijakan](tests/CI/test_gate.py) memeriksa kegagalan yang dikenal, perubahan assertion, perbaikan yang perlu ditinjau, kasus hilang atau duplikat, kegagalan baru, skip, error, aset hilang, penurunan cakupan dan perubahan lint. Jumlah kasus aplikasi tetap 272.

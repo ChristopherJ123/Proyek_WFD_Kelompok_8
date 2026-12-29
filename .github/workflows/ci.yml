@@ -10,6 +10,9 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    uses: ./.github/workflows/lint.yml
+
   verify:
     name: STQA / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
@@ -122,3 +125,53 @@ jobs:
           path: ${{ matrix.output }}
           retention-days: 14
           if-no-files-found: error
+
+  regression:
+    name: Evaluasi regresi
+    needs: [verify, lint]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Uji aturan gate
+        run: python3 tests/CI/test_gate.py
+
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: '*-${{ github.sha }}-${{ github.run_attempt }}'
+          path: evidence
+
+      - name: Bandingkan hasil dengan baseline
+        if: always()
+        run: python3 tests/CI/gate.py evidence "-${{ github.sha }}-${{ github.run_attempt }}"
+
+      - name: Simpan ringkasan gabungan
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: gates-${{ github.sha }}-${{ github.run_attempt }}
+          path: reports/ci/
+          retention-days: 14
+          if-no-files-found: error
+
+  release-readiness:
+    name: Kesiapan rilis
+    if: always()
+    needs: [verify, lint, regression]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Wajibkan semua job lulus
+        env:
+          VERIFY: ${{ needs.verify.result }}
+          LINT: ${{ needs.lint.result }}
+          REGRESSION: ${{ needs.regression.result }}
+        run: |
+          echo "Pengujian dan build $VERIFY | Lint $LINT | Regresi $REGRESSION" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$VERIFY" != success || "$LINT" != success || "$REGRESSION" != success ]]; then
+            echo "::error::Rilis diblokir karena ada pemeriksaan yang belum lulus."
+            exit 1
+          fi

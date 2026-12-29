@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–25 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual pemeriksaan kualitas kode dan integrasi berkelanjutan.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–26 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual pemeriksaan kualitas kode dan integrasi berkelanjutan.
 
-[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [CI Bab 10](#milestone-25) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [CI Bab 10](#milestone-25) · [Quality Gates](#milestone-26) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -130,7 +130,7 @@ Pada [laporan Playwright](reports/playwright/html/index.html), cari ID kasus dan
 | Bab 6 · Performance Testing Fundamentals | 16 dan 21 | [Smoke dan baseline](tests/Performance/scenario.js), [Little’s Law](tests/Performance/little.json) | 6 |
 | Bab 7 · Advanced Performance Testing | 17–20 dan 22 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js), [ketahanan](tests/Performance/endurance.json) dan [distribusi beban](tests/Performance/scaling.json) | 19 |
 | Bab 9 · DevOps Fundamentals | 23–24 | [Lint lokal](tests/CI/lint.cjs) dan [GitHub Actions](.github/workflows/lint.yml) | Terpisah |
-| Bab 10 · Continuous Integration | 25 | [STQA CI](.github/workflows/ci.yml) dan [ringkasan JUnit](tests/CI/summarize.py) | Menjalankan ulang 247 tes |
+| Bab 10 · Continuous Integration | 25–26 | [STQA CI](.github/workflows/ci.yml) dan [ringkasan JUnit](tests/CI/summarize.py) | Menjalankan ulang 247 tes |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -790,7 +790,7 @@ Filter memakai nama persis `stqa-1`. Tab Actions tetap berada di tingkat reposit
 ### Alur demo GitHub Actions
 
 1. Buka YAML dan tunjukkan `on`, `jobs`, `runs-on` serta `steps`. Runner memasang PHP 8.4, Composer 2, Node.js 22.18.0, Go 1.25 dan actionlint 1.7.9. Cache npm mengikuti lockfile UI dan CI. Instalasi tidak menjalankan skrip aplikasi.
-2. Di [Actions repository](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions), pilih **STQA Lint** dan cocokkan branch serta commit. Buka job **Pemeriksaan kualitas kode**. Langkah lint menjalankan `npm --prefix tests/CI run lint` tanpa auto-fix.
+2. Di [Actions repository](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions), pilih **STQA CI** lalu job lint dan cocokkan branch serta commit. Buka job **Pemeriksaan kualitas kode**. Langkah lint menjalankan `npm --prefix tests/CI run lint` tanpa auto-fix.
 3. Periksa hasil langkah lint dan unggah secara terpisah. Kondisi `always()` membuat langkah unggah tetap dijadwalkan setelah lint gagal. Jika instalasi gagal dan lint dilewati, laporan tidak tersedia. Temuan lint tetap membuat job merah.
 4. Pada halaman ringkasan eksekusi, unduh artifact `lint-<SHA>-<percobaan>`. Ekstrak ZIP, buka `index.html` untuk rincian dan `summary.json` untuk data terstruktur. Masa simpan yang diminta 14 hari. File laporan lokal tetap diabaikan Git.
 
@@ -815,7 +815,7 @@ npm --prefix tests/CI run lint
 
 ### Bab 10 — Continuous Integration
 
-Continuous Integration (CI) memeriksa perubahan secara otomatis agar tim mendapat umpan balik saat mengintegrasikan kode. [STQA CI](.github/workflows/ci.yml) berjalan untuk push ke `stqa-1` dan pull request yang menargetkan `stqa-1`. [STQA Lint](.github/workflows/lint.yml) tetap berjalan secara terpisah. Belum ada rilis atau deployment otomatis.
+Continuous Integration (CI) memeriksa perubahan secara otomatis agar tim mendapat umpan balik saat mengintegrasikan kode. [STQA CI](.github/workflows/ci.yml) berjalan untuk push ke `stqa-1` dan pull request yang menargetkan `stqa-1`. [STQA Lint](.github/workflows/lint.yml) dipanggil sebagai workflow yang dapat digunakan ulang sejak Milestone 26. Belum ada rilis atau deployment otomatis.
 
 **Cara kerja.** GitHub Actions membuat lima job melalui matrix dengan `fail-fast: false`. Setiap job menggunakan runner Ubuntu 24.04 terpisah dan izin baca isi repository. Kegagalan satu kelompok tidak membatalkan kelompok lain. PHP 8.4 dan Composer menyiapkan Laravel. Node.js 22.18.0 digunakan untuk Playwright dan Vite. Pest dan Behat memakai SQLite di memori. Playwright menjalankan Chromium dengan satu worker dan database SQLite khusus di direktori runtime uji.
 
@@ -836,9 +836,36 @@ Pada eksekusi pertama, build Vite gagal dan Playwright belum menjalankan tes. Lo
 1. Buka [daftar eksekusi STQA CI](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/ci.yml). Pilih commit di `stqa-1`, lalu tunjukkan lima job dan statusnya.
 2. Buka ringkasan hasil setiap job tes. [Pembaca JUnit](tests/CI/summarize.py) menghitung kasus, kegagalan, dan tes yang dilewati dari XML aktual. Untuk `pest-coverage`, jumlah baris yang tercakup berasal dari Clover. Bandingkan dengan acuan pada tabel sebelum menyimpulkan penyebab kegagalan.
 3. Di bagian **Artifacts**, unduh ZIP bernama `<job>-<SHA>-<percobaan>`. Ekstrak sebelum membuka HTML. Kondisi `always()` menjalankan langkah ringkasan dan unggah setelah tes gagal. Masa simpan yang diminta 14 hari. Jika instalasi atau runner gagal sebelum menghasilkan berkas, periksa langkah pertama yang gagal.
-4. Tunjukkan contoh DEF-002 pada laporan unit, HTTP dan Behat. Satu masalah dapat terlihat pada tiga tingkat pengujian. Hasil merah tetap dipertahankan. CI ini belum mengelompokkan kegagalan lama dan regresi baru secara otomatis. Periksa nama kasus, dataset dan assertion terhadap [tabel temuan](#temuan).
+4. Tunjukkan contoh DEF-002 pada laporan unit, HTTP dan Behat. Satu masalah dapat terlihat pada tiga tingkat pengujian. Hasil merah tetap dipertahankan. Lihat evaluasi otomatis di [Milestone 26](#milestone-26). Periksa nama kasus, dataset dan assertion terhadap [tabel temuan](#temuan).
 
 Untuk reproduksi lokal, gunakan [isolasi SQLite](#isolasi-basis-data-untuk-pest-dan-behat) dan [perintah pengujian](#perintah-pengujian). Untuk memeriksa build, jalankan `npm ci` lalu `npm run build` dari direktori utama. Workflow menggunakan pemicu GitHub. Perintah lokal tidak mengunggah artifact ke GitHub.
+
+## Milestone 26
+
+### Quality Gates dan Defect Baseline
+
+**Apakah ada regresi baru?** dan **apakah aplikasi siap dirilis?** adalah dua pertanyaan berbeda. [STQA CI](.github/workflows/ci.yml) tetap meneruskan status gagal dari setiap runner. Job **Evaluasi regresi** membandingkan laporan dengan [baseline](tests/CI/baseline.json). Job **Kesiapan rilis** memblokir rilis jika pengujian, lint, build atau evaluasi tidak lulus. Tidak ada deployment pada tahap ini.
+
+| Kondisi | Evaluasi regresi | Dampak |
+|---|---|---|
+| Seluruh 247 kasus tersedia dan hasilnya cocok dengan acuan | PASS jika lint, cakupan dan build juga sesuai | Sembilan kegagalan tetap tercatat sebagai FAIL. Rilis diblokir. |
+| Kasus yang biasanya lulus gagal, pesan assertion berubah, tes hilang, duplikat, dilewati atau error | FAIL | Periksa bukti tiap suite dan masalah di ringkasan. |
+| Defect kini lulus, kasus baru lulus atau pelanggaran lint hilang | REVIEW | Tinjau perubahan sebelum memperbarui baseline. Job tetap merah sampai ditinjau. |
+| Pelanggaran lint baru, laporan wajib hilang, cakupan turun atau aset build tidak tersedia | FAIL | Periksa langkah penyebabnya. Kesalahan lingkungan juga dapat menghalangi evaluasi. |
+
+**Acuan fungsional.** Identitas kasus mencakup suite, kelas atau berkas, nama tes dan dataset bila tersedia. [Evaluator](tests/CI/gate.py) memeriksa potongan pesan assertion untuk sembilan kegagalan dari enam defect. Misalnya, DEF-002 pada HTTP harus menunjukkan dua baris laporan saat ekspektasinya satu. Nama tes yang sama dengan jenis kegagalan berbeda tetap memerlukan investigasi. Ringkasan memisahkan masalah baru dan perubahan yang perlu ditinjau. Masalah baru mendapat prioritas jika keduanya muncul.
+
+**Acuan lint dan build.** Pint dibandingkan per berkas dan aturan. ESLint juga membandingkan isi pesan. Jumlah kemunculan diperhitungkan. Pada Windows audit lokal mencatat 108 berkas Pint. Salinan Git memakai LF untuk `ModerationNotificationTest.php`, sehingga pelanggaran `line_ending` di salinan CRLF lokal tidak masuk acuan Ubuntu. Acuan awal mencakup 107 berkas Pint dan dua pesan ESLint. Clover harus melaporkan minimal delapan berkas dan 97 baris service dengan cakupan 100%. Gate memeriksa manifest dan hasil build JS serta CSS.
+
+### Demo hasil gabungan
+
+1. Pilih satu [eksekusi STQA CI](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/ci.yml). Lint kini berjalan melalui `workflow_call` dalam eksekusi yang sama. Filter push dan tujuan PR tetap persis `stqa-1`.
+2. Bandingkan status job tes, lint dan frontend dengan **Evaluasi regresi**. Buka **Summary** untuk melihat hasil per suite, ID defect dan temuan baru. Unduh artifact `gates-<SHA>-<percobaan>` untuk membaca `summary.md` atau mengolah `summary.json`. Laporan tiap alat tetap tersedia terpisah.
+3. Tunjukkan **Kesiapan rilis**. Walaupun evaluasi regresi lulus, satu job tes atau lint yang gagal tetap memblokir rilis. Untuk mengulang, jalankan ulang **semua job** agar bukti berasal dari SHA dan nomor percobaan yang sama.
+
+Uji aturan secara lokal dengan `python tests/CI/test_gate.py`. Sembilan tes ini memakai laporan sementara dan tidak menambah jumlah tes aplikasi. Untuk memutar ulang evaluasi, ekstrak enam artifact masukan ke direktori masing-masing sesuai nama artifact di dalam `evidence/`, lalu jalankan `python tests/CI/gate.py evidence "-<SHA>-<percobaan>"`. Hasil lokal tersimpan di `reports/ci/`.
+
+**Pemeliharaan baseline.** Tinjau bukti sebelum mengubah acuan. Catat alasan dan ID defect pada perubahan yang disetujui. Jangan memperbarui acuan otomatis dari hasil terbaru. Perubahan nama tes atau format pesan dari alat pengujian juga perlu diperiksa.
 
 ## Temuan
 
