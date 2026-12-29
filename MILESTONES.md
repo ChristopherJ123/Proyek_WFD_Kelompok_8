@@ -32,6 +32,7 @@ Gunakan [STQA.md](STQA.md) untuk demo, perintah eksekusi, dan daftar defect. Ber
 | 24 | Bab 9 | [GitHub Actions](.github/workflows/lint.yml) untuk lint otomatis pada `stqa-1` dan unggahan artifact |
 | 25 | Bab 10 | [Continuous Integration](.github/workflows/ci.yml) untuk Pest, cakupan Xdebug, Behat, Playwright dan build Vite |
 | 26 | Bab 10 | [Quality gates](STQA.md#milestone-26), [baseline defect dan lint](tests/CI/baseline.json) serta laporan gabungan |
+| 27 | Bab 10 | [Continuous Delivery](STQA.md#milestone-27) dengan kandidat QA, validasi ZIP dan persetujuan manual |
 
 Milestone 1–3 juga mencakup 24 tes karakterisasi HTTP. Audit 117 kasus mengubah ekspektasi yang sebelumnya mengikuti defect. Milestone 6 menambah 12 kasus sehingga total Pest menjadi 129. Bab 11 (Modern Browser Automation) melanjutkan Bab 5 (Web UI Automation). Hitung kasus Playwright satu kali.
 
@@ -159,3 +160,10 @@ Eksekusi `6660a516b2854d78a99a550dbfc78a62` menggunakan empat worker PHP. Lima s
 - [Baseline](tests/CI/baseline.json) mengacu pada commit `f1f260e` dan [eksekusi Milestone 25](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/runs/52300423393). Inventaris berisi 247 kasus dan sembilan kegagalan untuk DEF-001–006. Acuan lint memakai berkas Git dengan LF, termasuk 107 berkas Pint dan dua pesan ESLint.
 - [STQA CI](.github/workflows/ci.yml) memanggil workflow lint untuk menggabungkan enam artifact masukan dalam satu eksekusi. [Evaluator](tests/CI/gate.py) menerbitkan Markdown dan JSON. Hasil regresi dipisahkan dari kesiapan rilis. Kegagalan asli tetap merah. Lihat [panduan demo](STQA.md#milestone-26).
 - Sembilan [tes kebijakan](tests/CI/test_gate.py) memeriksa kegagalan yang dikenal, perubahan assertion, perbaikan yang perlu ditinjau, kasus hilang atau duplikat, kegagalan baru, skip, error, aset hilang, penurunan cakupan dan perubahan lint. Jumlah kasus aplikasi tetap 272.
+
+## Catatan Milestone 27
+
+- [Workflow](.github/workflows/ci.yml) menggunakan gate regresi dan artifact frontend dari SHA serta percobaan yang sama. Hanya push ke `stqa-1` dengan regresi PASS dapat menghasilkan kandidat. Semua status gagal asli tetap terlihat dan gate produksi tetap terpisah.
+- [Pengemasan](tests/CI/candidate.py) memasang dependensi produksi ke direktori sementara. [Lima tes kebijakan](tests/CI/test_candidate.py) dan uji ekstraksi lokal lulus dengan 75 paket Composer. Pengujian infrastruktur tidak menambah jumlah 272 kasus aplikasi.
+- Environment GitHub `stqa-qa` dibatasi pada branch `stqa-1` dengan reviewer `ChristopherJ123`. Persetujuan mandiri diperbolehkan untuk demo dan bypass admin dinonaktifkan. Pengaturan ini perlu dibuat ulang bila pindah repository.
+- [Panduan persetujuan](STQA.md#demo-persetujuan-manual) menjelaskan artifact kandidat, pemeriksaan SHA-256 dan keputusan manual. Gunakan hanya paket `qa-approved` yang sudah lolos verifikasi untuk tahap deployment QA berikutnya. Tidak ada deployment produksi pada Milestone 27.

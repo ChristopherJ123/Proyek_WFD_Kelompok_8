@@ -1,8 +1,8 @@
 # Panduan demo STQA — Forum WHY?
 
-WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–26 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual pemeriksaan kualitas kode dan integrasi berkelanjutan.
+WHY? adalah forum diskusi berbasis Laravel 12. Pengguna bisa mengikuti topik, memberi suara, mengirim pesan, dan melaporkan konten. Milestone 1–27 mencakup aturan bisnis, integrasi, pengalaman pengguna di browser, kinerja HTTP hingga 50 pengguna virtual, pemeriksaan kualitas kode, integrasi berkelanjutan dan penyiapan paket QA.
 
-[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [CI Bab 10](#milestone-25) · [Quality Gates](#milestone-26) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
+[Alur demo](#alur-demo) · [Demo Bab 2, 3, 4 dan 11](#demo-bab-2-3-4-dan-11) · [Demo Bab 6 dan 7](#demo-bab-6-dan-7) · [Peta modul](#peta-modul) · [Pengukuran awal](#milestone-16) · [Little’s Law](#milestone-21) · [Uji beban dan volume](#milestone-17) · [Transaksi](#milestone-18) · [Kapasitas](#milestone-19) · [Ketahanan dan laporan akhir](#milestone-20) · [Distribusi beban](#milestone-22) · [Linting Bab 9](#milestone-23) · [GitHub Actions](#milestone-24) · [CI Bab 10](#milestone-25) · [Quality Gates](#milestone-26) · [Continuous Delivery](#milestone-27) · [Temuan](#temuan) · [Persiapan](#persiapan) · [Perintah pengujian](#perintah-pengujian) · [Catatan milestone](MILESTONES.md)
 
 | Alat | Cakupan | Total | Lulus | Gagal | Bukti |
 |---|---|---:|---:|---:|---|
@@ -131,6 +131,7 @@ Pada [laporan Playwright](reports/playwright/html/index.html), cari ID kasus dan
 | Bab 7 · Advanced Performance Testing | 17–20 dan 22 | [Beban dan volume](tests/Performance/load.js), [transaksi](tests/Performance/transactions.js), [kapasitas](tests/Performance/capacity.js), [ketahanan](tests/Performance/endurance.json) dan [distribusi beban](tests/Performance/scaling.json) | 19 |
 | Bab 9 · DevOps Fundamentals | 23–24 | [Lint lokal](tests/CI/lint.cjs) dan [GitHub Actions](.github/workflows/lint.yml) | Terpisah |
 | Bab 10 · Continuous Integration | 25–26 | [STQA CI](.github/workflows/ci.yml) dan [ringkasan JUnit](tests/CI/summarize.py) | Menjalankan ulang 247 tes |
+| Bab 10 · Continuous Delivery | 27 | [Paket kandidat QA](tests/CI/candidate.py) dan persetujuan manual | Terpisah |
 | Pendukung refaktorisasi · Regresi HTTP | 1–3 | [Feature/Characterization](tests/Feature/Characterization/) | 24 |
 
 ### Cara membaca direktori
@@ -866,6 +867,40 @@ Untuk reproduksi lokal, gunakan [isolasi SQLite](#isolasi-basis-data-untuk-pest-
 Uji aturan secara lokal dengan `python tests/CI/test_gate.py`. Sembilan tes ini memakai laporan sementara dan tidak menambah jumlah tes aplikasi. Untuk memutar ulang evaluasi, ekstrak enam artifact masukan ke direktori masing-masing sesuai nama artifact di dalam `evidence/`, lalu jalankan `python tests/CI/gate.py evidence "-<SHA>-<percobaan>"`. Hasil lokal tersimpan di `reports/ci/`.
 
 **Pemeliharaan baseline.** Tinjau bukti sebelum mengubah acuan. Catat alasan dan ID defect pada perubahan yang disetujui. Jangan memperbarui acuan otomatis dari hasil terbaru. Perubahan nama tes atau format pesan dari alat pengujian juga perlu diperiksa.
+
+## Milestone 27
+
+### Bab 10 — Continuous Delivery
+
+Continuous Delivery menyiapkan paket yang dapat ditinjau dan dipromosikan melalui persetujuan manusia. Di WHY?, targetnya adalah **kandidat khusus QA**. Tim dapat memeriksa aplikasi dengan defect yang sudah dikenal sambil mempertahankan semua hasil tes merah. Persetujuan QA tidak mengizinkan rilis produksi dan tidak menjalankan server publik.
+
+| Tahap pada [STQA CI](.github/workflows/ci.yml) | Syarat dan hasil |
+|---|---|
+| Evaluasi regresi | Gunakan hasil dari commit dan percobaan yang sama. FAIL, REVIEW, atau bukti wajib yang hilang menghentikan pembuatan kandidat. |
+| Paket dan validasi QA | Hanya untuk push ke `stqa-1`. Job memakai aset Vite yang telah diuji dan dependensi produksi dari `composer.lock`. Pull request tetap menjalankan CI tanpa promosi QA. |
+| Persetujuan manual QA | Environment `stqa-qa` menunggu keputusan reviewer. Setelah disetujui, job menghitung ulang SHA-256 dan memeriksanya terhadap nilai dari job pengemasan sebelum menyalin paket menjadi `qa-approved`. |
+| Kesiapan rilis | Gate produksi berjalan terpisah. Tes atau lint yang gagal tetap memblokir rilis meskipun kandidat QA disetujui. |
+
+**Isi dan validasi.** [Pembuat paket](tests/CI/candidate.py) mengambil sumber dari commit Git, termasuk kode aplikasi, konfigurasi, migrasi, tampilan, rute dan berkas publik. Composer memasang dependensi tanpa paket pengembangan di direktori sementara. ZIP menyertakan direktori runtime kosong. Berkas lingkungan, log, database lokal, unggahan pengguna, cache konfigurasi, laporan dan tes proyek dikecualikan. Paket memerlukan konfigurasi environment, kunci aplikasi dan database tersendiri sebelum digunakan.
+
+Validasi memeriksa integritas ZIP, berkas wajib, versi dependensi produksi, manifest Vite serta aset yang dirujuk. Runner mengekstrak paket ke direktori baru lalu menjalankan `php artisan --version`. Ini memeriksa apakah Laravel dapat dimuat. Pemeriksaan HTTP setelah deployment merupakan tahap terpisah. Jalankan `python tests/CI/test_candidate.py` untuk menguji lima aturan paket tanpa memasang aplikasi.
+
+### Demo persetujuan manual
+
+1. Buka [Actions · STQA CI](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/actions/workflows/ci.yml), pilih push terbaru dari `stqa-1` dan cocokkan SHA. Tunjukkan perbedaan antara **Evaluasi regresi**, **Kesiapan rilis** dan **Paket dan validasi QA**.
+2. Unduh artifact `qa-candidate-<SHA>-<percobaan>`. Ekstrak ZIP luar dari GitHub. Baca `validation.json` untuk melihat identitas commit, status validasi, temuan lint, daftar kegagalan yang dikenal dan status produksi. Paket aplikasi bernama `why-qa-<SHA>.zip`.
+3. Di direktori hasil ekstraksi, jalankan perintah berikut. Bandingkan hash ZIP aplikasi dengan ringkasan job pengemasan di GitHub dan berkas `SHA256SUMS`.
+
+```powershell
+Get-Content validation.json
+Get-FileHash -Algorithm SHA256 -Path .\why-qa-*.zip
+Get-Content SHA256SUMS
+```
+
+4. Reviewer `ChristopherJ123` membuka **Review deployments**, memilih `stqa-qa`, lalu memilih **Approve and deploy** untuk promosi QA atau **Reject** untuk menolak. Nama tombol mengikuti GitHub. Job hanya memverifikasi dan mengunggah ulang paket yang sama. Sebelum disetujui, artifact `qa-approved` belum tersedia.
+5. Setelah persetujuan dan verifikasi berhasil, cocokkan checksum pada `qa-approved-<SHA>-<percobaan>` dengan kandidat awal. Kedua artifact meminta retensi 30 hari. Untuk memperbarui kandidat setelah perubahan, jalankan ulang seluruh pipeline agar nomor percobaan bukti konsisten.
+
+Aturan reviewer disimpan di [pengaturan environment GitHub](https://github.com/ChristopherJ123/Proyek_WFD_Kelompok_8/settings/environments), di luar Git. Environment ini hanya menerima branch `stqa-1`. Reviewer dapat menyetujui eksekusi yang dipicunya sendiri untuk demo. Admin tidak dapat melewati aturan. Saat memindahkan repository, siapkan kembali aturan ini sebelum mengaktifkan promosi QA.
 
 ## Temuan
 

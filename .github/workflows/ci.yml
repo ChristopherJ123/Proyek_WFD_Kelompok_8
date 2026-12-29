@@ -140,7 +140,7 @@ jobs:
       - name: Uji aturan gate
         run: python3 tests/CI/test_gate.py
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           pattern: '*-${{ github.sha }}-${{ github.run_attempt }}'
           path: evidence
@@ -175,3 +175,78 @@ jobs:
             echo "::error::Rilis diblokir karena ada pemeriksaan yang belum lulus."
             exit 1
           fi
+
+  qa-candidate:
+    name: Paket dan validasi QA
+    needs: regression
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/stqa-1'
+      && needs.regression.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, xml, curl, zip, pdo_sqlite, gd
+          coverage: none
+          tools: composer:v2
+      - uses: actions/download-artifact@v7
+        with:
+          name: gates-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/gates
+      - uses: actions/download-artifact@v7
+        with:
+          name: frontend-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/frontend
+      - name: Uji kebijakan paket QA
+        run: python3 tests/CI/test_candidate.py
+      - name: Buat ZIP dan uji hasil ekstraksi
+        id: package
+        run: python3 tests/CI/candidate.py
+      - name: Simpan kandidat khusus QA
+        id: upload
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: reports/delivery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  approve-qa:
+    name: Persetujuan manual QA
+    needs: qa-candidate
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/stqa-1'
+      && needs.qa-candidate.result == 'success'
+    runs-on: ubuntu-24.04
+    environment: stqa-qa
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: qa-candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: candidate
+      - name: Verifikasi ulang paket yang disetujui tanpa membangun ulang
+        working-directory: candidate
+        env:
+          EXPECTED_SHA256: ${{ needs.qa-candidate.outputs.digest }}
+          CANDIDATE_ID: ${{ needs.qa-candidate.outputs.artifact }}
+        run: |
+          test -n "$EXPECTED_SHA256"
+          printf '%s  why-qa-%s.zip\n' "$EXPECTED_SHA256" "$GITHUB_SHA" | sha256sum --check -
+          echo "QA disetujui untuk artifact $CANDIDATE_ID pada commit $GITHUB_SHA. Tidak ada deployment produksi." >> "$GITHUB_STEP_SUMMARY"
+      - name: Tandai salinan paket untuk pengujian QA
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-approved-${{ github.sha }}-${{ github.run_attempt }}
+          path: candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
